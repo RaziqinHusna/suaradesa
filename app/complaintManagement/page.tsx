@@ -1,8 +1,11 @@
 "use client";
 
 import { useRouter } from 'next/navigation';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { FaBars, FaUserCircle, FaBell, FaSignOutAlt, FaTachometerAlt, FaPlus, FaHistory, FaClipboardList, FaCogs } from 'react-icons/fa';
+import { Box, Typography } from '@mui/material';
+import { DataGrid } from '@mui/x-data-grid';
+import { supabase } from '../../lib/supabaseClient';
 
 
 const ComplaintManagementPage: React.FC = () => {
@@ -16,6 +19,9 @@ const ComplaintManagementPage: React.FC = () => {
     setSidebarOpen(prev => !prev);
   };
 
+  const [complaints, setComplaints] = useState([]); // 1. Create a state to hold your complaints
+  const [loading, setLoading] = useState(true);
+
   // Detect window size for responsiveness
   React.useEffect(() => {
     const handleResize = () => {
@@ -27,10 +33,43 @@ const ComplaintManagementPage: React.FC = () => {
         setSidebarOpen(true); // show sidebar on larger screens
       }
     };
+
+    async function fetchComplaints() {
+      setLoading(true);
+
+      const { data, error } = await supabase
+        .from('complaint_form') // <-- Your Supabase table name
+        .select('*'); // <-- Get all columns
+      
+      if (error) {
+        console.error('Error fetching complaints:', error);
+      } else if (data) {
+        // 6. This is YOUR version of 'dispatch'
+        setComplaints(data); 
+      }
+      setLoading(false);
+    }
+
+    // 7. Call the function
+    fetchComplaints();
+  
     handleResize();
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
+
+  const columns = [
+    { field: 'id', headerName: 'ID', width: 80 },
+    { field: 'created_at', headerName: 'Submitted Time', width: 120 },
+    { field: 'complain_title', headerName: 'Title', width: 150 },
+    { field: 'complaint_desc', headerName: 'Description', width: 120 },
+    { field: 'complaint_category', headerName: 'Category', width: 80 },
+    { field: 'complaint_status', headerName: 'Status', width: 80 },
+    { field: 'complaint_location', headerName: 'Location', width: 120 },
+    { field: 'complaint_reason_stuck', headerName: 'Reason if Stuck', width: 120 },
+    { field: 'complaint_is_private', headerName: 'Visibility', width: 80 },
+    { field: 'technician', headerName: 'Technician', width: 120 },
+  ];
 
   return (
       <>
@@ -155,8 +194,28 @@ const ComplaintManagementPage: React.FC = () => {
               transition: 'margin-left 0.3s ease',
             }}
           >
-          <h1>Complaint Management Content</h1>
-          {/* Your other components */}
+          {
+            <Box
+            sx={{
+              height: 400,width: '90%',
+            }}
+            >
+            <Typography 
+            variant="h3"
+            component="h3"
+            sx={{textAlign: 'left', mt:3, mb:3}}
+            >
+              Complaints
+            </Typography>
+            <DataGrid
+              rows={complaints} // 8. Use the complaints state here
+              columns={columns}
+      _       rowsPerPageOptions={[5]}
+              checkboxSelection
+              loading={loading} // <-- This will show a spinner while fetching
+              />
+            </Box>
+        }
         </div>
       </div>
     </>

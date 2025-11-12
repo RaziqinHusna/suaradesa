@@ -61,13 +61,10 @@ const ComplaintManagementPage: React.FC = () => {
   const columns = [
     { field: 'id', headerName: 'ID', width: 80 },
     { field: 'created_at', headerName: 'Submitted Time', width: 120 },
-    { field: 'complain_title', headerName: 'Title', width: 150 },
-    { field: 'complaint_desc', headerName: 'Description', width: 120 },
+    { field: 'complaint_title', headerName: 'Title', width: 150 },
     { field: 'complaint_category', headerName: 'Category', width: 80 },
     { field: 'complaint_status', headerName: 'Status', width: 80 },
     { field: 'complaint_location', headerName: 'Location', width: 120 },
-    { field: 'complaint_reason_stuck', headerName: 'Reason if Stuck', width: 120 },
-    { field: 'complaint_is_private', headerName: 'Visibility', width: 80 },
     { field: 'technician', headerName: 'Technician', width: 120 },
   ];
 

@@ -198,18 +198,18 @@ const ComplaintManagementPage: React.FC = () => {
             }}
             >
             <Typography 
-            variant="h3"
-            component="h3"
+            variant="h1"
+            component="h1"
             sx={{textAlign: 'left', mt:3, mb:3}}
             >
-              Complaints
+              Complaint List
             </Typography>
             <DataGrid
-              rows={complaints} // 8. Use the complaints state here
+              rows={complaints} 
               columns={columns}
       _       rowsPerPageOptions={[5]}
               checkboxSelection
-              loading={loading} // <-- This will show a spinner while fetching
+              loading={loading}
               />
             </Box>
         }

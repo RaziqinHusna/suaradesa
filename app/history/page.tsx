@@ -110,7 +110,7 @@ const HistoryPage: React.FC = () => {
                   <FaClipboardList style={{ marginRight: '10px' }} /> Track Complaint
                 </li>
                 <li
-                  style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                  style={{ padding: '15px', margin:'7px', cursor: 'pointer', display: 'flex', alignItems: 'center', backgroundColor: '#491d74', color: 'white', borderRadius: '5px' }}
                   onClick={() => router.push('/history')}
                 >
                   <FaHistory style={{ marginRight: '10px' }} /> Complaint History

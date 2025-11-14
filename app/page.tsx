@@ -1,85 +1,330 @@
-import Link from 'next/link';
+"use client";
 
-export default function Home() {
+import { useState } from "react";
+import Link from "next/link";
+import { supabase } from "@/lib/supabaseClient";
+import { useRouter } from "next/navigation";
+
+export default function SignIn() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [message, setMessage] = useState("");
+  const [errorField, setErrorField] = useState<string | null>(null);
+  const router = useRouter();
+
+  const validateInputs = () => {
+    // Email: must end with @student.usm.my
+    const emailRegex = /^[A-Za-z0-9._%+-]+@student\.usm\.my$/;
+    if (!emailRegex.test(email)) {
+      setMessage("Please use a valid USM student email (e.g., name@student.usm.my).");
+      setErrorField("email");
+      return false;
+    }
+
+    // Password: must not be empty
+    if (password.trim() === "") {
+      setMessage("Password cannot be empty.");
+      setErrorField("password");
+      return false;
+    }
+
+    return true;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMessage("");
+    setErrorField(null);
+
+    if (!validateInputs()) return;
+
+    try {
+      // Query Supabase to check if user exist with matching credentials
+      const { data, error } = await supabase
+        .from("user")
+        .select("*")
+        .eq("user_email", email)
+        .eq("user_password", password)
+        .single(); // Expect only one user
+
+      if (error) {
+        setMessage("Invalid email or password.");
+        console.error("Supabase error: ", error);
+        return;
+      }
+
+      if (data) {
+        setMessage("Sign-in successful!");
+        console.log("User found: ", data);
+        // router.push("/dashboard");
+
+        // Redirect based on user_role
+        if (data.user_role === "Admin") {
+          router.push("/adminDashboard");
+        } else {
+          router.push("/dashboard");
+        }
+      } else {
+        setMessage("Invalid email or password.");
+      }
+    } catch (error) {
+      console.error("Sign-in failed: ", error);
+      setMessage("Sign-in failed. Please try again later.");
+    }
+  };
+
   return (
     <>
       {/* Header */}
-      <header
-        style={{
-          backgroundColor: '#491d74',
-          display: 'flex',
-          justifyContent: 'flex-start',
-          alignItems: 'center',
-      }}
-      className="w-full p-4"
-    >
-      <img src="/logobw.png" alt="Logo" className="h-8 w-auto" />
-    </header>
+      <header className="w-full p-4 bg-[#491d74] flex items-center">
+        <img src="/logobw.png" alt="Logo" className="h-8 w-auto" />
+      </header>
 
-      {/* Main Content */}
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          minHeight: '100vh',
-          padding: '20px',
-          backgroundColor: '#f0f0f0',
-        }}
-      >
-        <div
-          style={{
-            width: '100%',
-            maxWidth: '400px',
-            padding: '30px',
-            borderRadius: '10px',
-            backgroundColor: 'white',
-            boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '20px',
-            boxSizing: 'border-box',
-          }}
-        >
-          <Link
-            href="/register"
-            style={{
-              padding: '12px',
-              backgroundColor: '#491d74',
-              color: 'white',
-              borderRadius: '8px',
-              textDecoration: 'none',
-              textAlign: 'center',
-              fontWeight: 'bold',
-              fontSize: '1rem',
-              cursor: 'pointer',
-              transition: 'background-color 0.3s',
-              width: '100%',
-            }}
-          >
-            Register
-          </Link>
-          <Link
-            href="/dashboard"
-            style={{
-              padding: '12px',
-              backgroundColor: '#491d74',
-              color: 'white',
-              borderRadius: '8px',
-              textDecoration: 'none',
-              textAlign: 'center',
-              fontWeight: 'bold',
-              fontSize: '1rem',
-              cursor: 'pointer',
-              transition: 'background-color 0.3s',
-              width: '100%',
-            }}
-          >
-            Dashboard
-          </Link>
+      {/* Main Container */}
+      <div className="flex flex-col min-h-screen items-center justify-center bg-[#f3eef8] px-4">
+        {/* Card Container */}
+        <div className="bg-white rounded-2xl shadow-md w-full max-w-[400px]">
+          {/* Purple Header */}
+          <div className="bg-[#491d74] text-white flex items-center justify-center py-4 rounded-t-2xl">
+            <h1 className="text-lg font-semibold">Sign In</h1>
+          </div>
+
+          {/* Sign-In Form */}
+          <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-4">
+            <div className="flex flex-col text-sm">
+              <label className="mb-1 font-medium text-gray-700">USM Email</label>
+              <input
+                type="email"
+                placeholder="abc@student.usm.my"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className={`p-2 border rounded-md focus:outline-none focus:ring-2 ${
+                  errorField === "email"
+                    ? "border-red-500 focus:ring-red-500"
+                    : "border-gray-300 focus:ring-[#491d74]"
+                }`}
+                required
+              />
+            </div>
+
+            <div className="flex flex-col text-sm">
+              <label className="mb-1 font-medium text-gray-700">Password</label>
+              <input
+                type="password"
+                placeholder="Enter your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className={`p-2 border rounded-md focus:outline-none focus:ring-2 ${
+                  errorField === "password"
+                    ? "border-red-500 focus:ring-red-500"
+                    : "border-gray-300 focus:ring-[#491d74]"
+                }`}
+                required
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="bg-[#491d74] text-white font-medium py-2 rounded-md hover:bg-[#3c1660] transition-colors"
+            >
+              Sign In
+            </button>
+
+            {/* Register Link */}
+            <p className="text-center text-sm mt-2 text-gray-600">
+              Haven't got an account?{" "}
+              <Link href="/register" className="text-[#491d74] hover:underline">
+                Register Here
+              </Link>
+            </p>
+
+            {/* Feedback Message */}
+            {message && (
+              <p
+                className={`text-center text-sm mt-3 font-medium ${
+                  message.includes("successful") ? "text-green-600" : "text-red-600"
+                }`}
+              >
+                {message}
+              </p>
+            )}
+          </form>
         </div>
       </div>
     </>
   );
 }
+
+// Code with authentication - but fail honestly T^T
+// "use client";
+
+// import { useState, useEffect } from "react";
+// import Link from "next/link";
+// import { supabase } from "@/lib/supabaseClient";
+// import { useRouter } from "next/navigation";
+
+// export default function SignIn() {
+//   const [email, setEmail] = useState("");
+//   const [password, setPassword] = useState("");
+//   const [message, setMessage] = useState("");
+//   const [errorField, setErrorField] = useState<string | null>(null);
+//   const router = useRouter();
+
+//   // Optional: Check if user is already logged in
+//   useEffect(() => {
+//     const checkUser = async () => {
+//       const { data: { session } } = await supabase.auth.getSession();
+//       if (session) {
+//         // Redirect to dashboard if already logged in
+//         router.push("/dashboard");
+//       }
+//     };
+//     checkUser();
+//   }, []);
+
+//   const validateInputs = () => {
+//     const emailRegex = /^[A-Za-z0-9._%+-]+@student\.usm\.my$/;
+//     if (!emailRegex.test(email)) {
+//       setMessage("Please use a valid USM student email (e.g., name@student.usm.my).");
+//       setErrorField("email");
+//       return false;
+//     }
+//     if (password.trim() === "") {
+//       setMessage("Password cannot be empty.");
+//       setErrorField("password");
+//       return false;
+//     }
+//     return true;
+//   };
+
+//   const handleSubmit = async (e: React.FormEvent) => {
+//   e.preventDefault();
+//   setMessage("");
+//   setErrorField(null);
+
+//   if (!validateInputs()) return;
+
+//   try {
+//     // Sign in with Supabase Auth
+//     const { data, error } = await supabase.auth.signInWithPassword({
+//       email,
+//       password,
+//     });
+
+//     if (error || !data.user) {
+//       setMessage("Invalid email or password.");
+//       console.error("Auth error:", error);
+//       return;
+//     }
+
+//     const userId = data.user.id; // UID from Supabase Auth
+
+//     // Fetch user profile info from your custom "user" table
+//     const { data: profile, error: profileError } = await supabase
+//       .from("user")
+//       .select("user_matric, user_role") // fetch the info you want
+//       .eq("UID", userId)
+//       .single();
+
+//     if (profileError || !profile) {
+//       setMessage("Failed to retrieve user profile.");
+//       return;
+//     }
+
+//     // Optional: Save profile info in local storage or context if needed
+
+//     setMessage("Sign-in successful!");
+
+//     // Redirect based on role
+//     if (profile.user_role === "Admin") {
+//       router.push("/adminDashboard");
+//     } else {
+//       router.push("/dashboard");
+//     }
+//   } catch (err) {
+//     console.error("Sign-in failed:", err);
+//     setMessage("Sign-in failed. Please try again later.");
+//   }
+// };
+
+//   return (
+//     <>
+//       {/* Header */}
+//       <header className="w-full p-4 bg-[#491d74] flex items-center">
+//         <img src="/logobw.png" alt="Logo" className="h-8 w-auto" />
+//       </header>
+
+//       {/* Main Container */}
+//       <div className="flex flex-col min-h-screen items-center justify-center bg-[#f3eef8] px-4">
+//         {/* Card Container */}
+//         <div className="bg-white rounded-2xl shadow-md w-full max-w-[400px]">
+//           {/* Purple Header */}
+//           <div className="bg-[#491d74] text-white flex items-center justify-center py-4 rounded-t-2xl">
+//             <h1 className="text-lg font-semibold">Sign In</h1>
+//           </div>
+
+//           {/* Sign-In Form */}
+//           <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-4">
+//             <div className="flex flex-col text-sm">
+//               <label className="mb-1 font-medium text-gray-700">USM Email</label>
+//               <input
+//                 type="email"
+//                 placeholder="abc@student.usm.my"
+//                 value={email}
+//                 onChange={(e) => setEmail(e.target.value)}
+//                 className={`p-2 border rounded-md focus:outline-none focus:ring-2 ${
+//                   errorField === "email"
+//                     ? "border-red-500 focus:ring-red-500"
+//                     : "border-gray-300 focus:ring-[#491d74]"
+//                 }`}
+//                 required
+//               />
+//             </div>
+
+//             <div className="flex flex-col text-sm">
+//               <label className="mb-1 font-medium text-gray-700">Password</label>
+//               <input
+//                 type="password"
+//                 placeholder="Enter your password"
+//                 value={password}
+//                 onChange={(e) => setPassword(e.target.value)}
+//                 className={`p-2 border rounded-md focus:outline-none focus:ring-2 ${
+//                   errorField === "password"
+//                     ? "border-red-500 focus:ring-red-500"
+//                     : "border-gray-300 focus:ring-[#491d74]"
+//                 }`}
+//                 required
+//               />
+//             </div>
+
+//             <button
+//               type="submit"
+//               className="bg-[#491d74] text-white font-medium py-2 rounded-md hover:bg-[#3c1660] transition-colors"
+//             >
+//               Sign In
+//             </button>
+
+//             {/* Register Link */}
+//             <p className="text-center text-sm mt-2 text-gray-600">
+//               Haven't got an account?{" "}
+//               <Link href="/register" className="text-[#491d74] hover:underline">
+//                 Register Here
+//               </Link>
+//             </p>
+
+//             {/* Feedback Message */}
+//             {message && (
+//               <p
+//                 className={`text-center text-sm mt-3 font-medium ${
+//                   message.includes("successful") ? "text-green-600" : "text-red-600"
+//                 }`}
+//               >
+//                 {message}
+//               </p>
+//             )}
+//           </form>
+//         </div>
+//       </div>
+//     </>
+//   );
+// }

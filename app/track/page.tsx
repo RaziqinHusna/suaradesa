@@ -105,7 +105,7 @@ const TrackPage: React.FC = () => {
                   <FaPlus style={{ marginRight: '10px' }} /> Create Complaint
                 </li>
                 <li
-                  style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                  style={{ padding: '15px', margin:"7px", cursor: 'pointer', display: 'flex', alignItems: 'center', backgroundColor: '#491d74', color: 'white', borderRadius: '5px' }}
                   onClick={() => router.push('/track')}
                 >
                   <FaClipboardList style={{ marginRight: '10px' }} /> Track Complaint

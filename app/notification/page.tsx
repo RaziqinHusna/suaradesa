@@ -2,52 +2,205 @@
 
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
-import { FaBars, FaUserCircle, FaBell, FaSignOutAlt, FaTachometerAlt, FaPlus, FaHistory, FaClipboardList, FaCogs } from 'react-icons/fa';
+import { 
+  FaBars, FaUserCircle, FaBell, FaSignOutAlt, FaTachometerAlt, 
+  FaPlus, FaHistory, FaClipboardList, FaCogs 
+} from 'react-icons/fa';
+// --- 1. Added new imports for the layout ---
+import { 
+  Box, 
+  Button, 
+  List, 
+  ListItem, 
+  ListItemButton, 
+  ListItemIcon, 
+  ListItemText, 
+  Typography,
+  ToggleButton,
+  ToggleButtonGroup,
+  Divider,
+  Paper // Used for the main container
+} from '@mui/material';
+import { grey } from '@mui/material/colors';
+import { supabase } from '../../lib/supabaseClient'; // Make sure this path is correct
+import moment from 'moment';
+import { User } from '@supabase/supabase-js';
+import { FaCircle } from 'react-icons/fa'; // A simple dot icon
+
+// --- 2. Define the Notification interface (matches your new table) ---
+interface Notification {
+  id: number;
+  created_at: string;
+  user_id: string;
+  message: string;
+  is_read: boolean;
+  complaint_id: number | null;
+}
+
+// --- 3. SAMPLE DATA (Remove this when you fetch real data) ---
+const sampleNotifications: Notification[] = [
+  {
+    id: 1,
+    created_at: moment().subtract(5, 'minutes').toISOString(),
+    user_id: 'sample-user-id',
+    message: "Your complaint 'Broken chair in library' has been updated to 'In Progress'.",
+    is_read: false,
+    complaint_id: 101,
+  },
+  {
+    id: 2,
+    created_at: moment().subtract(1, 'hour').toISOString(),
+    user_id: 'sample-user-id',
+    message: "Your complaint 'Leaking faucet in Block A' has been assigned a technician.",
+    is_read: false,
+    complaint_id: 102,
+  },
+  {
+    id: 3,
+    created_at: moment().subtract(1, 'day').toISOString(),
+    user_id: 'sample-user-id',
+    message: "Your complaint 'Pest issue in Room 201' has been 'Closed'.",
+    is_read: true,
+    complaint_id: 103,
+  },
+  {
+    id: 4,
+    created_at: moment().subtract(2, 'days').toISOString(),
+    user_id: 'sample-user-id',
+    message: "Welcome to the new complaint system!",
+    is_read: true,
+    complaint_id: null,
+  },
+];
+
 import { usePathname } from 'next/navigation';
 
 const NotificationPage: React.FC = () => {
-  const router = useRouter(); 
-      const [isSidebarOpen, setSidebarOpen] = useState(false);
-      const [isMobile, setIsMobile] = useState(false);
-      const headerHeight = 60; 
-      const [isVerySmallScreen, setIsVerySmallScreen] = useState(false);
-      const [hoveredIcon, setHoveredIcon] = React.useState<string | null>(null);
+  const router = useRouter();
+  const [isSidebarOpen, setSidebarOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const headerHeight = 60;
+  const [isVerySmallScreen, setIsVerySmallScreen] = useState(false);
+  const [hoveredIcon, setHoveredIcon] = React.useState<string | null>(null);
+
+  // --- 4. State for notifications ---
+  const [user, setUser] = useState<User | null>(null);
+  const [allNotifications, setAllNotifications] = useState<Notification[]>([]);
+  const [filteredNotifications, setFilteredNotifications] = useState<Notification[]>([]);
+  const [filter, setFilter] = useState<'all' | 'unread'>('all');
+  const [loading, setLoading] = useState(true);
+
+  const toggleSidebar = () => {
+    setSidebarOpen(prev => !prev);
+  };
+  const [hoveredMenuItem, setHoveredMenuItem] = useState<string | null>(null);
+  const pathname = usePathname();
+
+  const [gridKey, setGridKey] = useState(0);
+
+  const handleSidebarToggle = () => {
+    setSidebarOpen(prev => !prev);
+    setGridKey(prev => prev + 1); // force remount
+  };
+
+  // --- 5. Resize and User Effects (Slightly modified) ---
+  useEffect(() => {
+    // Handle resize
+    const handleResize = () => {
+    const width = window.innerWidth;
+      if (width < 768) {
+        setIsMobile(true);
+      } else {
+        setIsMobile(false);
+      }
+      setIsVerySmallScreen(width < 480); // For example, less than 480px is very small
+    };
+    handleResize();
+    window.addEventListener('resize', handleResize);
+
+    const getUser = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      setUser(user);
+    };
+    getUser();
+
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+// --- 6. Effect to fetch or load notifications ---
+  useEffect(() => {
+    // This function will fetch your real data.
+    async function fetchNotifications() {
+      setLoading(true); // <--- Moved inside
       
+      // const { data, error } = await supabase
+      //   .from('notifications')
+      //   .select('*')
+      //   .order('created_at', { ascending: false });
+      // ... (rest of your fetch logic)
+
+      // --- Using Sample Data ---
+      setAllNotifications(sampleNotifications);
+      // --- End of Sample Data block ---
+
+      setLoading(false); // <--- This will now be called
+    }
     
+    fetchNotifications();
+  }, []); // <-- Changed dependency array to empty
+
+  // --- 7. Effect to filter notifications ---
+  useEffect(() => {
+    if (filter === 'unread') {
+      setFilteredNotifications(allNotifications.filter(n => !n.is_read));
+    } else {
+      setFilteredNotifications(allNotifications);
+    }
+  }, [filter, allNotifications]);
+
+  // --- 8. Handlers ---
+  const handleFilterChange = (
+    event: React.MouseEvent<HTMLElement>,
+    newFilter: 'all' | 'unread',
+  ) => {
+    if (newFilter !== null) {
+      setFilter(newFilter);
+    }
+  };
+
+  const handleNotificationClick = (notif: Notification) => {
+    // Mark as read
+    // ... (logic to update Supabase)
     
-      // COPY THISS
-      // Toggle sidebar on small screens
-      const toggleSidebar = () => {
-        setSidebarOpen(prev => !prev);
-      };
-      const [hoveredMenuItem, setHoveredMenuItem] = useState<string | null>(null);
-      const pathname = usePathname();
+    // Navigate to the complaint
+    if (notif.complaint_id) {
+      // You can't just push to /track. You need to pass the ID.
+      // Let's assume /track can handle a query param
+      // router.push(`/track?complaint_id=${notif.complaint_id}`);
+      
+      // For now, let's just log it
+      console.log('Navigate to complaint:', notif.complaint_id);
+    }
+  };
   
-    const [gridKey, setGridKey] = useState(0);
+  const handleMarkAllAsRead = async () => {
+    if (!user) return;
     
-      const handleSidebarToggle = () => {
-        setSidebarOpen(prev => !prev);
-        setGridKey(prev => prev + 1); // force remount
-      };
-  
-    // Detect window size for responsiveness
-    useEffect(() => {
-        // Handle resize
-        const handleResize = () => {
-          const width = window.innerWidth;
-            if (width < 768) {
-              setIsMobile(true);
-            } else {
-              setIsMobile(false);
-            }
-            setIsVerySmallScreen(width < 480); // For example, less than 480px is very small
-          };
-  
-  
-      handleResize();
-      window.addEventListener('resize', handleResize);
-      return () => window.removeEventListener('resize', handleResize);
-    }, []);
+    // This is for visual testing
+    const updated = allNotifications.map(n => ({ ...n, is_read: true }));
+    setAllNotifications(updated);
+
+    // --- Real Supabase query ---
+    // const { error } = await supabase
+    //   .from('notifications')
+    //   .update({ is_read: true })
+    //   .eq('user_id', user.id)
+    //   .eq('is_read', false);
+      
+    // if (error) {
+    //   console.error('Error marking all as read:', error);
+    // }
+  };
   
     return (
       <>
@@ -103,8 +256,7 @@ const NotificationPage: React.FC = () => {
                 onClick={() => router.push('/profile')} />
           </div>
       </header>
-  
-  
+
       {/* Container for sidebar and content */}
         <div style={{ display: 'flex', minHeight: 'calc(100vh - 60px)', position: 'relative' }}>
           {/* Sidebar */}
@@ -239,10 +391,11 @@ const NotificationPage: React.FC = () => {
               </div>
           )}
   
-          {/* Main Content */}
-          <div
-            style={{
-              padding: '20px',
+
+        {/* --- 9. AMENDED MAIN CONTENT LAYOUT --- */}
+        <div
+          style={{
+            padding: '20px',
               marginLeft: (isSidebarOpen || !isMobile) ? '250px' : '0',
               marginTop: 60,
               transition: 'margin-left 0.3s ease',
@@ -253,8 +406,155 @@ const NotificationPage: React.FC = () => {
               flex: 1 
           }}
         >
-          <h1>Notification Page Content</h1>
-          {/* Your notifications list or content */}
+          {/* Main Content Box (Flex Column) - Replaces Paper */}
+          <Box
+            sx={{
+              display: 'flex', 
+              flexDirection: 'column', 
+              height: '100%', // Fills parent
+              width: '100%',
+              maxWidth: '100%',
+              mt: 0.65,
+            }}
+          >
+            {/* Header: Title + Mark all as read */}
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+              <h1 className="text-left text-xl font-bold">Notifications</h1>
+              <Button 
+                variant="text" 
+                size="small"
+                onClick={handleMarkAllAsRead}
+                disabled={allNotifications.filter(n => !n.is_read).length === 0}
+                sx={{ color: '#491d74', textTransform: 'none' }}
+              >
+                Mark all as read
+              </Button>
+            </Box>
+
+            {/* Filter Toggles */}
+            <ToggleButtonGroup
+              value={filter}
+              exclusive
+              onChange={handleFilterChange}
+              aria-label="notification filter"
+              size="small"
+              sx={{ 
+                mt: 0.5,
+                mb: 2, 
+                alignSelf: 'flex-start',
+                
+                // --- Standard pill container ---
+                borderRadius: '50px', 
+                boxShadow: 1, 
+                '& .MuiToggleButtonGroup-grouped': {
+                  // This ensures the buttons fit the pill shape
+                  '&:first-of-type': {
+                    borderTopLeftRadius: '50px',
+                    borderBottomLeftRadius: '50px',
+                  },
+                  '&:last-of-type': {
+                    borderTopRightRadius: '50px',
+                    borderBottomRightRadius: '50px',
+                  },
+                }
+               }} 
+            >
+              <ToggleButton 
+                value="all" 
+                aria-label="all"
+                sx={{
+                  width: '100px', 
+                  height: '40px', 
+                  typography: 'body1', 
+                  textTransform: 'none', 
+                  // Default (unselected) state is white with gray text
+
+                  // --- Selected State Styling ---
+                  '&.Mui-selected, &.Mui-selected:hover': { 
+                    backgroundColor: 'rgba(255, 223, 12, 0.2)', // Light yellow background
+                    color: '#000', // Black text
+                    borderColor: '#FBDD50', // Solid yellow border
+                  } 
+                }}
+              >
+                All
+              </ToggleButton>
+              <ToggleButton 
+                value="unread" 
+                aria-label="unread"
+                sx={{
+                  width: '100px', 
+                  height: '40px', 
+                  typography: 'body1', 
+                  textTransform: 'none', 
+                  // Default (unselected) state is white with gray text
+                  
+                  // --- Selected State Styling ---
+                  '&.Mui-selected, &.Mui-selected:hover': { 
+                    backgroundColor: 'rgba(255, 223, 12, 0.2)', // Light yellow background
+                    color: '#000', // Black text
+                    borderColor: '#FBDD50', // Solid yellow border
+                  } 
+                }}
+              >
+                Unread
+              </ToggleButton>
+            </ToggleButtonGroup>
+
+            {/* Notification List Container (Takes remaining space) */}
+            <Box sx={{ 
+              flex: 1, // <-- Takes remaining space
+              width: '100%', 
+              minHeight: '300px', // For smaller screens
+              overflowY: 'auto', // <-- Makes the LIST scroll, not the page
+              backgroundColor: 'rgba(0, 0, 0, 0.02)', // <-- Matches TrackPage DataGrid
+              borderTop: `1px solid ${grey[300]}`,
+            }}>
+
+              {loading && <Typography sx={{ p: 2 }}>Loading...</Typography>}
+              
+              {!loading && filteredNotifications.length === 0 && (
+                <Typography sx={{ textAlign: 'center', color: grey[600], mt: 4 }}>
+                  {filter === 'unread' ? "You're all caught up!" : "No notifications found."}
+                </Typography>
+              )}
+
+              {!loading && filteredNotifications.length > 0 && (
+                <List disablePadding>
+                  {filteredNotifications.map((notif, index) => (
+                    <React.Fragment key={notif.id}>
+                      <ListItemButton 
+                        onClick={() => handleNotificationClick(notif)}
+                        sx={{ 
+                          backgroundColor: !notif.is_read ? grey[100] : 'transparent',
+                          '&:hover': {
+                            backgroundColor: !notif.is_read ? grey[200] : grey[50]
+                          },
+                          pt: 1.5,
+                          pb: 1.5
+                        }}
+                      >
+                        <ListItemIcon sx={{ minWidth: '32px' }}>
+                          {!notif.is_read && (
+                            <FaCircle size={8} color="#491d74" />
+                          )}
+                        </ListItemIcon>
+                        <ListItemText
+                          primary={
+                            <Typography variant="body1">
+                              {notif.message}
+                            </Typography>
+                          }
+                          secondary={moment(notif.created_at).fromNow()}
+                        />
+                      </ListItemButton>
+                      {index < filteredNotifications.length - 1 && <Divider component="li" />}
+                    </React.Fragment>
+                  ))}
+                </List>
+              )}
+            </Box>
+          </Box>
         </div>
       </div>
     </>

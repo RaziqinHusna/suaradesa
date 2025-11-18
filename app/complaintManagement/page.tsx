@@ -12,6 +12,7 @@ import {
   TextField, 
   ToggleButton, 
   ToggleButtonGroup,
+  DialogTitle,
   InputAdornment,
   Chip,
   MenuItem, 
@@ -19,10 +20,9 @@ import {
   IconButton,
   Card, 
   CardContent, 
-  Grid, // Using MUI Grid v2 as established
+  Grid, 
   CircularProgress,
-  Paper,
-  DialogTitle // Added DialogTitle back as we are customising it
+  Paper 
 } from '@mui/material'; 
 import { styled } from '@mui/material/styles'; 
 import { grey } from '@mui/material/colors'; 
@@ -508,15 +508,15 @@ const ComplaintManagementPage: React.FC = () => {
   }
 ];
 
+  // Standardized styles for all dropdowns (desktop filters)
   const filterInputSx = {
-    '& .MuiInputBase-input': {
-    },
     '& .MuiOutlinedInput-root': {
-      borderRadius: '50px'
+      borderRadius: '50px', // Match the dialog style
     }
   };
   
   const filterMenuItemSx = {
+    // Removed custom font hacks
   };
 
   return (
@@ -806,13 +806,13 @@ const ComplaintManagementPage: React.FC = () => {
               gap: 2, 
               flexWrap: 'wrap' 
             }}>
-              {/* ... (Rest of the Controls Box remains unchanged) ... */}
+              
+              {/* 1. SEARCH BAR (LEFT MOST) */}
               {!isMobile && (
-                <>
-                  <TextField
+                <TextField
                     variant="outlined"
                     size="small"
-                    placeholder="Search by title, ID, category..."
+                    placeholder="Search..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     InputProps={{
@@ -824,16 +824,22 @@ const ComplaintManagementPage: React.FC = () => {
                     }}
                     sx={{ 
                       ...filterInputSx, 
-                      flexGrow: 1, 
-                      minWidth: '200px', 
+                      flexGrow: 1,
+                      minWidth: 300, // Fixed width so it doesn't push others too far, but stays left
                     }} 
                   />
+              )}
+
+              {/* 2. FILTERS (NEXT TO SEARCH) */}
+              {!isMobile && (
+                <>
                   <TextField
                     select
                     size="small"
+                    label="Period" // Added Label
                     value={filterPeriod}
                     onChange={(e) => setFilterPeriod(e.target.value)}
-                    sx={{ ...filterInputSx, minWidth: 180 }}
+                    sx={{ ...filterInputSx, minWidth: 150 }}
                   >
                     {periodOptions.map((option) => (
                       <MenuItem key={option.value} value={option.value} sx={filterMenuItemSx}>
@@ -844,9 +850,10 @@ const ComplaintManagementPage: React.FC = () => {
                   <TextField
                     select
                     size="small"
+                    label="Category" // Added Label
                     value={filterCategory}
                     onChange={(e) => setFilterCategory(e.target.value)}
-                    sx={{ ...filterInputSx, minWidth: 180 }}
+                    sx={{ ...filterInputSx, minWidth: 150 }}
                   >
                     {categoryOptions.map((option) => (
                       <MenuItem key={option.value} value={option.value} sx={filterMenuItemSx}>
@@ -857,9 +864,10 @@ const ComplaintManagementPage: React.FC = () => {
                   <TextField
                     select
                     size="small"
+                    label="Status" // Added Label
                     value={filterStatus}
                     onChange={(e) => setFilterStatus(e.target.value)}
-                    sx={{ ...filterInputSx, minWidth: 180 }}
+                    sx={{ ...filterInputSx, minWidth: 150 }}
                   >
                     {statusOptions.map((option) => (
                       <MenuItem key={option.value} value={option.value} sx={filterMenuItemSx}>
@@ -877,7 +885,6 @@ const ComplaintManagementPage: React.FC = () => {
                       height: '40px', 
                       backgroundColor: '#491d74', 
                       color: '#FFFFFF', 
-                      // Removed typography
                       textTransform: 'none', 
                       '&:hover': {
                         backgroundColor: '#371554' 
@@ -965,7 +972,6 @@ const ComplaintManagementPage: React.FC = () => {
                   backgroundColor: 'rgba(0, 0, 0, 0.02)', 
                   '& .MuiDataGrid-columnHeaders': {
                     backgroundColor: grey[300], 
-              
                   },
                   '& .MuiDataGrid-columnHeaderTitle': {
                     fontWeight: 'normal',
@@ -1075,7 +1081,7 @@ const ComplaintManagementPage: React.FC = () => {
               <Grid size={{ xs: 12, md: 8 }}>
                 <Item>
                   <Card variant="outlined" sx={{ borderRadius: '12px', height: '100%' }}>
-                    <Box sx={{ px: 2, py: 1.5}}>
+                    <Box sx={{ px: 2, py: 1.5, }}>
                         <h2 style={{ margin: 0 }}>
                         Complaint Details
                         </h2>
@@ -1084,43 +1090,43 @@ const ComplaintManagementPage: React.FC = () => {
                       <Stack spacing={2.5}>
                         {/* Replaced Typography with HTML tags and Tailwind classes to maintain style without Typography component */}
                         <Box>
-                          <span className="text-xs font-bold   text-gray-500 block">Title</span>
-                          <p>{selectedComplaint?.complaint_title}</p>
+                          <p>Title</p>
+                          <p className="text-sm m-0">{selectedComplaint?.complaint_title}</p>
                         </Box>
                         
                         <Grid container spacing={2}>
                           <Grid size={6}>
-                            <span className="text-xs font-bold   text-gray-500 block">Category</span>
-                            <p>{selectedComplaint?.complaint_category}</p>
+                            <p>Category</p>
+                            <p className="text-sm m-0">{selectedComplaint?.complaint_category}</p>
                           </Grid>
                           <Grid size={6}>
-                            <span className="text-xs font-bold   text-gray-500 block">Location</span>
-                            <p>{selectedComplaint?.complaint_location}</p>
+                            <p>Location</p>
+                            <p className="text-sm m-0">{selectedComplaint?.complaint_location}</p>
                           </Grid>
                         </Grid>
 
                         {visibility === 'public' ? (
                           <Box>
-                              <span className="text-xs font-bold   text-gray-500 block">Popularity</span>
-                              <p>{selectedComplaint?.complaint_upvote}</p>
+                              <p>Popularity</p>
+                              <p className="text-sm m-0">{selectedComplaint?.complaint_upvote}</p>
                           </Box>
                         ) : (
                           <Box>
-                              <span className="text-xs font-bold   text-gray-500 block">Priority</span>
-                              <p>{selectedComplaint?.complaint_priority || 'N/A'}</p>
+                              <p>Priority</p>
+                              <p className="text-sm m-0">{selectedComplaint?.complaint_priority || 'N/A'}</p>
                           </Box>
                         )}
 
                         <Box>
-                          <span className="text-xs font-bold   text-gray-500 block">Description</span>
-                          <p className="whitespace-pre-wrap">
+                          <p>Description</p>
+                          <p className="text-sm m-0 whitespace-pre-wrap text-gray-700 mt-1">
                             {selectedComplaint?.complaint_desc || 'No description provided.'}
                           </p>
                         </Box>
 
                         {selectedComplaint?.complaint_media_url && (
                           <Box>
-                            <span className="text-xs font-bold   text-gray-500 block">Attached Media</span>
+                            <p>Attached Media</p>
                             <Box sx={{ display: 'flex', flexDirection: 'row', gap: 2, mt: 1, overflowX: 'auto', pb: 1 }}>
                               <img 
                                 src={selectedComplaint.complaint_media_url} 
@@ -1152,7 +1158,7 @@ const ComplaintManagementPage: React.FC = () => {
                     {/* 2. ADMIN ACTION TOOLBAR */}
                     <Item>
                       <Card variant="outlined" sx={{ borderRadius: '12px', overflow: 'visible' }}>
-                        <Box sx={{ borderRadius: '12px', bgcolor: 'white', px: 2, py: 1 }}>
+                        <Box sx={{ bgcolor: 'white', px: 2, py: 1, borderRadius: '12px' }}>
                           <h2 style={{ margin: 0 }}>
                             Admin Actions
                           </h2>
@@ -1236,22 +1242,22 @@ const ComplaintManagementPage: React.FC = () => {
                       <Card variant="outlined" sx={{ borderRadius: '12px', height: '100%' }}>
                         <Box sx={{ px: 2, py: 1.5, bgcolor: '#ffffff' }}>
                           <h2 style={{ margin: 0 }}>
-                            Student Info
+                            Student Information
                           </h2>
                         </Box>
                         <CardContent>
                           {studentInfo ? (
                             <Stack spacing={2}>
                               <Box>
-                                <span className="text-xs font-bold   text-gray-500 block">Name</span>
+                                <p>Name</p>
                                 <p>{studentInfo.user_name || 'N/A'}</p>
                               </Box>
                               <Box>
-                                <span className="text-xs font-bold   text-gray-500 block">Matric No</span>
+                                <p>Matric No</p>
                                 <p>{studentInfo.user_matric || 'N/A'}</p>
                               </Box>
                               <Box>
-                                <span className="text-xs font-bold   text-gray-500 block">Email</span>
+                                <p>Email</p>
                                 <p>{studentInfo.user_email || 'N/A'}</p>
                               </Box>
                             </Stack>
@@ -1329,12 +1335,19 @@ const ComplaintManagementPage: React.FC = () => {
               size="small"
               value={tempFilterPeriod}
               onChange={(e) => setTempFilterPeriod(e.target.value)}
-              sx={{ ...filterInputSx, width: '100%' }} 
+              sx={{ ...filterInputSx, width: '100%' ,fontFamily: 'Roboto, sans-serif',
+                  fontSize: '15px',}} 
+              
             >
               {periodOptions.map((option) => (
-                <MenuItem key={option.value} value={option.value} sx={filterMenuItemSx}>
-                  {option.label}
-                </MenuItem>
+                <MenuItem key={option.value} value={option.value}
+                                    sx={{
+                                        fontSize: '15px',
+                                        fontFamily: 'YourFontFamily, Arial, sans-serif',
+                                      }}
+                                    >
+                                    {option.label}
+                                  </MenuItem>
               ))}
             </TextField>
             <TextField
@@ -1368,11 +1381,25 @@ const ComplaintManagementPage: React.FC = () => {
           </Stack>
         </DialogContent>
         <DialogActions sx={{ justifyContent: 'space-between', padding: '16px 24px' }}>
+          <Button 
+            onClick={handleResetFilters} 
+            startIcon={<FaUndo />}
+            sx={{
+              color: '#FFFFFF',
+              backgroundColor: '#491d74',
+              textTransform: 'none',
+              '&:hover': {
+                backgroundColor: '#371554'
+              }
+            }}
+          >
+            Reset Filter
+          </Button>
           <Box>
+            <Button onClick={handleCloseFilter} sx={{ color: 'gray' }}>Cancel</Button>
             <Button onClick={handleApplyFilter} variant="contained" sx={{ bgcolor: '#491d74', '&:hover': { bgcolor: '#371554' } }}>
               Apply Filter
             </Button>
-            <Button onClick={handleCloseFilter} sx={{ color: 'gray' }}>Cancel</Button>
           </Box>
         </DialogActions>
       </Dialog>

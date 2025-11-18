@@ -341,9 +341,9 @@ const CreatePage: React.FC = () => {
                 padding: '12px',
                 width: '100%',
                 borderRadius: '6px',
-                fontWeight: '500',
+                fontWeight: 'bold',
                 cursor: 'pointer',
-                border: 'none'
+                border: 'none',
               }}
             >
               Submit Complaint

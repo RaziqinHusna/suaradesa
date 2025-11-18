@@ -98,7 +98,7 @@ const DashboardPage: React.FC = () => {
             <div style={{ paddingBottom: '50px' }}> {/* Add bottom padding to avoid overlap with bottom menu */}
                 <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
                 <li
-                    style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                    style={{ padding: '15px', margin:'7px', cursor: 'pointer', display: 'flex', alignItems: 'center',backgroundColor: '#491d74', color: 'white', borderRadius: '5px' }}
                     onClick={() => router.push('/dashboard')}
                 >
                     <FaTachometerAlt style={{ marginRight: '10px' }} /> Dashboard

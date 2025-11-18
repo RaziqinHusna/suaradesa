@@ -252,9 +252,110 @@ const CreatePage: React.FC = () => {
               boxSizing: 'border-box',
               flex: 1 
             }}
-        >
-          <h1>Create Page Content</h1>
-          {/* Your notifications list or content */}
+          >
+            {/* Feedback Message */}
+            {message && (
+              <p style={{ color: message.includes("successfully") ? "green" : "red", marginBottom: '15px' }}>
+                {message}
+              </p>
+            )}
+
+            {/* Title */}
+            <div style={{ marginBottom: '15px' }}>
+              <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>Title</label>
+              <input
+                type="text"
+                placeholder="e.g., Broken fan in room 205"
+                value={title}
+                onChange={e => setTitle(e.target.value)}
+                style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #ccc' }}
+                required
+              />
+            </div>
+
+            {/* Description */}
+            <div style={{ marginBottom: '15px' }}>
+              <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>Description</label>
+              <textarea
+                placeholder="Provide detailed information about the issue..."
+                value={description}
+                onChange={e => setDescription(e.target.value)}
+                style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #ccc', minHeight: '100px' }}
+                required
+              />
+            </div>
+
+            {/* Hostel Location */}
+            <div style={{ marginBottom: '15px' }}>
+              <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>Hostel Location</label>
+              <input
+                type="text"
+                placeholder="e.g., L06: Level 2"
+                value={hostelLocation}
+                onChange={e => setHostelLocation(e.target.value)}
+                style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #ccc' }}
+                required
+              />
+            </div>
+
+            {/* Category */}
+            <div style={{ marginBottom: '15px' }}>
+              <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>Category</label>
+              <select
+                value={category}
+                onChange={e => setCategory(e.target.value)}
+                style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #ccc' }}
+                required
+              >
+                <option value="">Select category</option>
+                <option value="Electrical">Electrical</option>
+                <option value="Plumbing">Plumbing</option>
+                <option value="Furniture">Furniture</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            {/* Complaint Visibility */}
+            <div style={{ marginBottom: '15px' }}>
+              <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>Set as Public Complaint</label>
+              <select
+                value={isPublic ? "TRUE" : "FALSE"}
+                onChange={e => setIsPublic(e.target.value === "TRUE")}
+                style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #ccc' }}
+                required
+              >
+                <option value="TRUE">TRUE</option>
+                <option value="FALSE">FALSE</option>
+              </select>
+            </div>
+
+            {/* Image Upload */}
+            <div style={{ marginBottom: '15px' }}>
+              <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>Upload Images</label>
+              <input
+                type="file"
+                multiple
+                onChange={e => setImages(e.target.files)}
+              />
+            </div>
+
+            {/* Submit Button */}
+            <button
+              type="submit"
+              style={{
+                backgroundColor: '#491d74',
+                color: 'white',
+                padding: '12px',
+                width: '100%',
+                borderRadius: '6px',
+                fontWeight: 'bold',
+                cursor: 'pointer',
+                border: 'none',
+              }}
+            >
+              Submit Complaint
+            </button>
+          </form>
         </div>
       </div>
     </>

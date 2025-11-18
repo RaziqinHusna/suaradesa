@@ -1293,7 +1293,7 @@ const ComplaintManagementPage: React.FC = () => {
         </DialogActions>
       </Dialog>
 
-       {/* --- IMAGE ZOOM DIALOG --- */}
+       {/* -- IMAGE ZOOM DIALOG --- */}
        <Dialog 
         open={isImageZoomed} 
         onClose={() => setIsImageZoomed(false)}

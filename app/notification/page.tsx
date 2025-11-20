@@ -131,9 +131,8 @@ const NotificationPage: React.FC = () => {
               typography: 'body1', 
               textTransform: 'none', 
               '&.Mui-selected, &.Mui-selected:hover': { 
-                backgroundColor: 'var(--color-light-yellow)', // Light yellow BG
+                backgroundColor: 'var(--color-secondary-yellow)', // Light yellow BG
                 color: 'var(--color-black)', // Black text
-                borderColor: 'var(--color-secondary-yellow', // Solid yellow border
               } 
             }}
           >
@@ -148,9 +147,8 @@ const NotificationPage: React.FC = () => {
               typography: 'body1', 
               textTransform: 'none', 
               '&.Mui-selected, &.Mui-selected:hover': { 
-                backgroundColor: 'rgba(251, 221, 80, 0.2)', // Light yellow BG
-                color: '#000', 
-                borderColor: '#FBDD50', 
+                backgroundColor: 'var(--color-secondary-yellow)', // Light yellow BG
+                color: 'var(--color-black)', // Black text
               } 
             }}
           >
@@ -164,7 +162,7 @@ const NotificationPage: React.FC = () => {
           width: '100%', 
           minHeight: '300px', 
           overflowY: 'auto', 
-          backgroundColor: 'rgba(0, 0, 0, 0.02)', 
+          backgroundColor: 'var(--color-white)', 
           borderTop: `1px solid ${grey[300]}`,
         }}>
 
@@ -188,7 +186,7 @@ const NotificationPage: React.FC = () => {
                   <ListItemButton 
                     onClick={() => handleNotificationClick(notif)}
                     sx={{ 
-                      backgroundColor: !notif.is_read ? grey[100] : 'transparent', // Light background for unread
+                      backgroundColor: 'transparent', // Light background for unread
                       '&:hover': { backgroundColor: !notif.is_read ? grey[200] : grey[50] },
                       pt: 1.5,
                       pb: 1.5

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, usePathname } from 'next/navigation';
+import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import React, { useState, useEffect, useCallback } from 'react'; 
 import { FaBars, FaUserCircle, FaBell, FaSignOutAlt, FaTachometerAlt, FaHistory, FaClipboardList, FaCogs, FaEdit, FaSearch, FaUndo, FaFilter } from 'react-icons/fa';
 import { 
@@ -110,12 +110,13 @@ const dialogStatusOptions = statusOptions.filter(opt => opt.value !== 'all');
 
 const ComplaintManagementPage: React.FC = () => {
   const router = useRouter(); 
+  const searchParams = useSearchParams();
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const headerHeight = 60; 
   const [isVerySmallScreen, setIsVerySmallScreen] = useState(false);
   const [hoveredIcon, setHoveredIcon] = React.useState<string | null>(null);
-    
+  const [filterStatus, setFilterStatus] = useState('all');
   const toggleSidebar = () => {
     setSidebarOpen(prev => !prev);
   };
@@ -139,7 +140,6 @@ const ComplaintManagementPage: React.FC = () => {
 
   const [filterPeriod, setFilterPeriod] = useState('all');
   const [filterCategory, setFilterCategory] = useState('all');
-  const [filterStatus, setFilterStatus] = useState('all');
 
   const [sortModel, setSortModel] = useState<GridSortModel>([]);
 
@@ -291,6 +291,17 @@ const ComplaintManagementPage: React.FC = () => {
     setIsFilterOpen(false);
   };
 
+  useEffect(() => {
+    const statusParam = searchParams.get('status');
+    if (statusParam) {
+        // Optional: Verify it's a valid status
+        const isValid = statusOptions.some(opt => opt.value === statusParam);
+        if (isValid) {
+            setFilterStatus(statusParam);
+        }
+    }
+  }, [searchParams]);
+
   // --- Data Fetching Effect ---
   useEffect(() => {
         const handleResize = () => {
@@ -427,7 +438,7 @@ const ComplaintManagementPage: React.FC = () => {
         <Button
           variant="contained"
           size="small"
-          style={{ backgroundColor: 'rgba(255, 223, 12, 0.2)', minWidth: 'auto', padding: '6px 8px' }}
+          style={{ backgroundColor: '#FBDD50', minWidth: 'auto', padding: '6px 8px' }}
           onClick={() => handleOpenDialog(params.row as Complaint)}
           aria-label="view details"
         >
@@ -497,7 +508,7 @@ const ComplaintManagementPage: React.FC = () => {
         <Button
           variant="contained"
           size="small"
-          style={{ backgroundColor: 'rgba(255, 223, 12, 0.2)', minWidth: 'auto', padding: '6px 8px' }}
+          style={{ backgroundColor: '#FBDD50', minWidth: 'auto', padding: '6px 8px' }}
           onClick={() => handleOpenDialog(params.row as Complaint)}
           aria-label="view details"
         >
@@ -764,7 +775,7 @@ const ComplaintManagementPage: React.FC = () => {
                     color: 'grey.600',
                     
                     '&.Mui-selected, &.Mui-selected:hover': { 
-                      backgroundColor: 'rgba(255, 223, 12, 0.2) !important', 
+                      backgroundColor: '#FBDD50', 
                       color: '#000 !important', 
                       borderColor: '#FBDD50 !important', 
                       borderLeft: '1px solid #FBDD50 !important', 
@@ -785,10 +796,10 @@ const ComplaintManagementPage: React.FC = () => {
                     color: 'grey.600',
 
                     '&.Mui-selected, &.Mui-selected:hover': { 
-                      backgroundColor: 'rgba(255, 223, 12, 0.2) !important', 
-                      color: '#000 !important', 
-                      borderColor: '#FBDD50 !important', 
-                      borderLeft: '1px solid #FBDD50 !important',
+                      backgroundColor: '#FBDD50', 
+                      color: '#000', 
+                      borderColor: '#FBDD50', 
+                      borderLeft: '1px solid #FBDD50',
                       zIndex: 1,
                     } 
                   }}

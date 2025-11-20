@@ -1,10 +1,10 @@
 "use client";
 
 import { useRouter, usePathname } from 'next/navigation';
-import React, { useState, useEffect, useMemo, useCallback } from 'react'; // <<< FIX 1: ADDED useCallback
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { 
   FaBars, FaUserCircle, FaBell, FaSignOutAlt, FaTachometerAlt, FaHistory, FaClipboardList, FaCogs, 
-  FaExclamationCircle, FaCheckCircle, FaWrench, FaArrowRight // Icons for KPIs
+  FaExclamationCircle, FaCheckCircle, FaWrench, FaArrowRight, FaArrowUp 
 } from 'react-icons/fa';
 import { 
   Box, 
@@ -16,15 +16,14 @@ import {
   Paper,
   TextField,
   MenuItem,
-  Select, // Import Select component
+  Select, 
   SelectChangeEvent,
-  CircularProgress // Imported previously, ensuring it's available
+  CircularProgress
 } from '@mui/material'; 
 import { styled } from '@mui/material/styles';
 import { grey } from '@mui/material/colors';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend, Sector } from 'recharts';
 import { supabase } from '../../lib/supabaseClient';
-
 
 const Item = styled(Paper)(({ theme }) => ({
   backgroundColor: '#fff',
@@ -33,63 +32,36 @@ const Item = styled(Paper)(({ theme }) => ({
   textAlign: 'left',
 }));
 
-// --- CSS COLOR VARIABLES (Must use var() function) ---
+// --- CSS COLOR VARIABLES ---
 const VAR_PURPLE = 'var(--color-primary-purple)';
 const VAR_YELLOW = 'var(--color-secondary-yellow)';
 const VAR_LIGHT_YELLOW = 'var(--color-light-yellow)';
 const VAR_WHITE = 'var(--color-white)';
 const VAR_BLACK = 'var(--color-black)';
 
-
-// --- MOCK DATA STRUCTURE (Simulating Supabase table "complaint_form") ---
+// --- INTERFACES ---
 interface Complaint {
   id: number;
-  created_at: string; // ISO string for easy Date object conversion
-  complaint_status: 'Case Submitted' | 'Stuck' | 'Closed Case' | 'In Review' | 'In Progress'; // Updated statuses
-  complaint_category: string;
+  created_at: string; 
+  complaint_status: string; 
+  complaint_category: string; 
+  complaint_title?: string; 
+  complaint_is_private: boolean; 
+  complaint_upvote: number;      
 }
 
-// Mock complaint data with various dates and statuses (Using 'Case Submitted' as the starting status)
-const mockComplaints: Complaint[] = [
-    // Today (2025-11-19) - Used for 'Recent 24 hours' check
-    { id: 1, created_at: '2025-11-19T10:00:00.000Z', complaint_status: 'Case Submitted', complaint_category: 'Plumbing' }, 
-    { id: 2, created_at: '2025-11-19T01:00:00.000Z', complaint_status: 'Stuck', complaint_category: 'Electrical' }, 
-    { id: 3, created_at: '2025-11-18T23:00:00.000Z', complaint_status: 'Closed Case', complaint_category: 'Plumbing' }, 
-    
-    // This Week (e.g., since 2025-11-17 Monday)
-    { id: 4, created_at: '2025-11-17T15:00:00.000Z', complaint_status: 'Stuck', complaint_category: 'Furniture' }, 
-    { id: 5, created_at: '2025-11-15T09:00:00.000Z', complaint_status: 'Closed Case', complaint_category: 'Plumbing' }, 
-    
-    // This Month (e.g., Nov 2025)
-    { id: 6, created_at: '2025-11-01T10:00:00.000Z', complaint_status: 'Stuck', complaint_category: 'Electrical' }, 
-    { id: 7, created_at: '2025-10-25T11:00:00.000Z', complaint_status: 'Closed Case', complaint_category: 'General' }, 
-
-    // This Year (e.g., 2025)
-    { id: 8, created_at: '2025-01-05T12:00:00.000Z', complaint_status: 'Case Submitted', complaint_category: 'Plumbing' },
-
-    // All Time (older)
-    { id: 9, created_at: '2024-12-05T12:00:00.000Z', complaint_status: 'Closed Case', complaint_category: 'Electrical' },
-];
-
-// Mock data for Pie Chart (By Category) based on Figma percentages
-const pieChartDataMock = [
-  { name: 'Plumbing', value: 45, color: '#EF4444' },
-  { name: 'Electrical', value: 30, color: '#F97316' },
-  { name: 'Furniture', value: 15, color: '#EAB308' },
-  { name: 'Other', value: 10, color: '#333' },
-];
-
-// Mock data for Bar Chart (By Hostel) - Figma shows a column chart setup
-const barChartDataMock = [
-    { name: 'IK', complaints: 25, color: '#EF4444' }, 
-    { name: 'AD', complaints: 10, color: '#F97316' }, 
-    { name: 'SJ', complaints: 12, color: '#EAB308' }, 
-    { name: 'RT', complaints: 5, color: '#22C55E' }, 
-    { name: 'TK', complaints: 2, color: '#10B981' }, 
-    { name: 'FH', complaints: 13, color: '#06B6D4' }, 
-    { name: 'CGH', complaints: 26, color: '#3B82F6' }, 
-    { name: 'BK', complaints: 12, color: '#6366F1' }, 
-];
+// --- CATEGORY COLORS ---
+const CATEGORY_COLORS: { [key: string]: string } = {
+    'Plumbing': '#EF4444',
+    'Electrical': '#F97316',
+    'Furniture': '#EAB308',
+    'Locksmith': '#3B82F6',
+    'Network': '#6366F1',
+    'Appliance': '#22C55E',
+    'General': '#06B6D4',
+    'Pest': '#10B981',
+    'Other': '#333333'
+};
 
 // --- TIME PERIOD OPTIONS ---
 const timePeriodOptions = [
@@ -100,7 +72,7 @@ const timePeriodOptions = [
     { value: 'allTime', label: 'All Time' },
 ];
 
-// Utility function to get start date for filtering (defined globally)
+// Utility function
 const getStartDate = (period: string): Date | null => {
     const now = new Date();
     const start = new Date(now);
@@ -130,11 +102,38 @@ const getStartDate = (period: string): Date | null => {
     }
 };
 
-// --- Font Weights (Preserved for sizing consistency) ---
-const WEIGHT_EXTRA_BOLD = 800;
-const WEIGHT_BOLD = 700;
-const WEIGHT_SEMI_BOLD = 600;
-const WEIGHT_MEDIUM = 500;
+// --- PIE CHART RENDERERS ---
+const RADIAN = Math.PI / 180;
+const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent, name }: any) => {
+  const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
+  const x = cx + radius * Math.cos(-midAngle * RADIAN);
+  const y = cy + radius * Math.sin(-midAngle * RADIAN);
+
+  if (percent * 100 < 5) return null;
+
+  return (
+    <text x={x} y={y} fill="white" textAnchor={x > cx ? 'start' : 'end'} dominantBaseline="central" style={{ fontSize: '12px', fontWeight: 'bold' }}>
+      {`${(percent * 100).toFixed(0)}%`}
+    </text>
+  );
+};
+
+const renderActiveShape = (props: any) => {
+  const { cx, cy, innerRadius, outerRadius, startAngle, endAngle, fill } = props;
+  return (
+    <Sector
+      cx={cx}
+      cy={cy}
+      innerRadius={innerRadius}
+      outerRadius={outerRadius + 8} 
+      startAngle={startAngle}
+      endAngle={endAngle}
+      fill={fill}
+      stroke={VAR_BLACK}
+      strokeWidth={2}
+    />
+  );
+};
 
 
 const AdminDashboardPage: React.FC = () => {
@@ -146,76 +145,104 @@ const AdminDashboardPage: React.FC = () => {
   const [isVerySmallScreen, setIsVerySmallScreen] = useState(false);
   const [hoveredIcon, setHoveredIcon] = React.useState<string | null>(null);
   const [hoveredMenuItem, setHoveredMenuItem] = useState<string | null>(null);
+  
   const [timePeriod, setTimePeriod] = useState('allTime'); 
+  const [activeIndex, setActiveIndex] = useState(-1); 
 
-  // --- NEW STATE FOR SUPABASE DATA ---
-  const [realComplaints, setRealComplaints] = useState<Complaint[]>(mockComplaints); 
-  const [isDataLoading, setIsDataLoading] = useState(false); // <<< FIX 2: DEFINED STATE
+  const [realComplaints, setRealComplaints] = useState<Complaint[]>([]); 
+  const [isDataLoading, setIsDataLoading] = useState(true); 
 
-  // --- SUPABASE FETCH FUNCTION (Simplified for demonstration) ---
+  // --- FETCH DATA ---
   const fetchComplaintsData = useCallback(async () => {
       setIsDataLoading(true);
-      
-      // NOTE: Replace this mock fetch with your actual Supabase call:
-      // const { data, error } = await supabase.from('complaint_form').select('*');
-      
-      // SIMULATION: Using mock data for immediate UI rendering
-      setTimeout(() => {
-          setIsDataLoading(false);
-      }, 500); 
+      const { data, error } = await supabase
+          .from('complaint_form')
+          .select('*')
+          .order('created_at', { ascending: false });
 
+      if (error) {
+          console.error('Error fetching complaints:', error);
+          setRealComplaints([]); 
+      } else if (data) {
+          setRealComplaints(data as Complaint[]); 
+      }
+      setIsDataLoading(false);
   }, []);
 
-
-  // --- HANDLER FOR FILTER CHANGE ---
-  // The TextField select handles the SelectChangeEvent type correctly
-  const handleTimePeriodChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    // Casting event.target.value to string is required for TypeScript compatibility 
-    // when using TextField with the select prop and SelectChangeEvent.
-    setTimePeriod(event.target.value as string);
+  const handleTimePeriodChange = (event: SelectChangeEvent<string>) => {
+    setTimePeriod(event.target.value);
   };
 
-
-  // --- DYNAMIC DATA FILTERING AND CALCULATION (useMemo for performance) ---
-
+  // --- FILTER & KPI CALCULATIONS ---
   const filteredComplaints = useMemo(() => {
     const startDate = getStartDate(timePeriod);
     const startTime = startDate ? startDate.getTime() : 0; 
     
-    // Filter real complaints data based on the selected period
     return realComplaints.filter(complaint => {
         const complaintTime = new Date(complaint.created_at).getTime();
         return startDate === null || complaintTime >= startTime;
     });
-  }, [timePeriod, realComplaints]); 
+  }, [timePeriod, realComplaints]);
 
 
   const kpiValues = useMemo(() => {
-    
-    // 1. New Complaints (Status: 'Case Submitted')
     const newComplaints = filteredComplaints.filter(c => c.complaint_status === 'Case Submitted').length;
-    
-    // 2. Stuck Complaints
     const stuckComplaints = filteredComplaints.filter(c => c.complaint_status === 'Stuck').length;
-    
-    // 3. Closed Complaints
     const closedComplaints = filteredComplaints.filter(c => c.complaint_status === 'Closed Case').length;
-    
-    // 4. Total Complaints
     const totalComplaints = filteredComplaints.length; 
-
     return { newComplaints, stuckComplaints, closedComplaints, totalComplaints };
   }, [filteredComplaints]);
 
-  
   const kpiData = useMemo(() => [
     { title: 'New Complaints', value: kpiValues.newComplaints, icon: <FaExclamationCircle />, color: '#f44336', key: 'new' }, 
     { title: 'Stuck Complaints', value: kpiValues.stuckComplaints, icon: <FaWrench />, color: '#ff9800', key: 'stuck' },       
     { title: 'Closed Complaints', value: kpiValues.closedComplaints, icon: <FaCheckCircle />, color: '#4caf50', key: 'closed' }, 
     { title: 'Total Complaints', value: kpiValues.totalComplaints, icon: <FaClipboardList />, color: VAR_PURPLE, key: 'total' }, 
   ], [kpiValues]);
+
+
+  const pieChartData = useMemo(() => {
+    const initialData: { [key: string]: number } = {
+        'Plumbing': 0, 'Electrical': 0, 'Furniture': 0, 'Locksmith': 0, 
+        'Network': 0, 'Appliance': 0, 'General': 0, 'Pest': 0,
+    };
+    filteredComplaints.forEach(c => {
+        const category = c.complaint_category || 'Other'; 
+        if (initialData.hasOwnProperty(category)) {
+            initialData[category]++;
+        }
+    });
+    return Object.keys(initialData)
+        .map(name => ({
+            name,
+            value: initialData[name],
+            color: CATEGORY_COLORS[name] || '#999999',
+        }))
+        .filter(item => item.value > 0); 
+  }, [filteredComplaints]);
+
+  // --- POPULAR COMPLAINTS (PUBLIC ONLY) ---
+  const popularComplaints = useMemo(() => {
+    return filteredComplaints
+      .filter(c => c.complaint_is_private === false) 
+      .sort((a, b) => (b.complaint_upvote || 0) - (a.complaint_upvote || 0)) 
+      .slice(0, 5); 
+  }, [filteredComplaints]);
+
   
-  // --- STANDARD SETUP LOGIC (Sidebar/Header) ---
+  // --- NAVIGATION HANDLER ---
+  const handleIconClick = (key: string) => {
+    if (key === 'new') {
+      router.push('/complaintManagement?status=Case Submitted');
+    } else if (key === 'stuck') {
+      router.push('/complaintManagement?status=Stuck'); 
+    } else if (key === 'closed') {
+      router.push('/complaintManagement?status=Closed Case');
+    } else if (key === 'total') {
+      router.push('/complaintManagement?status=all');
+    }
+  };
+  
   const toggleSidebar = () => { setSidebarOpen(prev => !prev); };
 
   useEffect(() => {
@@ -226,17 +253,14 @@ const AdminDashboardPage: React.FC = () => {
     };
     handleResize();
     window.addEventListener('resize', handleResize);
-    
-    // Execute data fetch on mount
     fetchComplaintsData();
-
     return () => window.removeEventListener('resize', handleResize);
   }, [fetchComplaintsData]);
 
 
   return (
     <>
-      {/* Header (Using VAR_PURPLE) */}
+      {/* Header */}
       <header
         style={{
           backgroundColor: VAR_PURPLE,
@@ -310,12 +334,12 @@ const AdminDashboardPage: React.FC = () => {
                       <li
                         style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
                           backgroundColor: pathname === '/adminDashboard'
-                                ? VAR_PURPLE // Active page color
+                                ? VAR_PURPLE 
                                 : hoveredMenuItem === 'Dashboard'
                                   ? '#e0e0e0' 
                                   : 'transparent',   
                           color: pathname === '/adminDashboard' ? VAR_WHITE : VAR_BLACK, 
-                          fontWeight: WEIGHT_BOLD
+                          fontWeight: 700
                         }}
                         onMouseEnter={() => setHoveredMenuItem('Dashboard')}
                         onMouseLeave={() => setHoveredMenuItem(null)}
@@ -331,7 +355,7 @@ const AdminDashboardPage: React.FC = () => {
                                     ? '#e0e0e0' 
                                     : 'transparent',   
                             color: pathname === '/complaintManagement' ? VAR_WHITE : VAR_BLACK,                 
-                            fontWeight: WEIGHT_BOLD
+                            fontWeight: 700
                          }}
                          onMouseEnter={() => setHoveredMenuItem('Complaint Management')}
                         onMouseLeave={() => setHoveredMenuItem(null)}
@@ -347,7 +371,7 @@ const AdminDashboardPage: React.FC = () => {
                                   ? '#e0e0e0' 
                                   : 'transparent',   
                                 color: pathname === '/technicianManagement' ? VAR_WHITE : VAR_BLACK,                 
-                                fontWeight: WEIGHT_BOLD
+                                fontWeight: 700
                          }}
                          onMouseEnter={() => setHoveredMenuItem('Technician Management')}
                         onMouseLeave={() => setHoveredMenuItem(null)}
@@ -375,7 +399,7 @@ const AdminDashboardPage: React.FC = () => {
                                   ? '#e0e0e0' 
                                   : 'transparent',   
                                 color: pathname === '/adminSetting' ? VAR_WHITE : VAR_BLACK,                 
-                                fontWeight: WEIGHT_BOLD
+                                fontWeight: 700
                                }}
                         onMouseEnter={() => setHoveredMenuItem('Setting')}
                         onMouseLeave={() => setHoveredMenuItem(null)}
@@ -386,7 +410,7 @@ const AdminDashboardPage: React.FC = () => {
                       <li
                         style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center', color: '#D20000',
                           backgroundColor: hoveredMenuItem === 'Logout' ? '#e0e0e0' : 'transparent',
-                          fontWeight: WEIGHT_BOLD
+                          fontWeight: 700
                         }}
                         onMouseEnter={() => setHoveredMenuItem('Logout')}
                         onMouseLeave={() => setHoveredMenuItem(null)}
@@ -410,7 +434,7 @@ const AdminDashboardPage: React.FC = () => {
               pt: '75px', // Space for fixed header
             }}
           >
-              {/* --- HEADER ROW: TITLE and FILTER ALIGNMENT --- */}
+              {/* --- HEADER ROW --- */}
               <Box sx={{ 
                 display: 'flex', 
                 justifyContent: 'space-between', 
@@ -418,39 +442,36 @@ const AdminDashboardPage: React.FC = () => {
                 mb: 4, 
               }}>
                 
-                {/* DASHBOARD TITLE (Leftmost) */}
                 <h1 style={{ margin: 0, color: VAR_BLACK }}>Dashboard</h1>
                 
-                {/* TIME PERIOD FILTER (Rightmost) */}
+                {/* Period Filter */}
                 <TextField
                   select
                   size="small"
-                  label="Period" // Explicit label
+                  label="Period" 
                   value={timePeriod}
-                  // <<< FIX 1: Corrected onChange handler to use native event and cast value >>>
-                  onChange={(e) => setTimePeriod(e.target.value as string)} 
+                  onChange={handleTimePeriodChange}
                   sx={{ 
                     bgcolor: VAR_WHITE, 
-                    borderRadius: '50px', // Standard Filter Radius
+                    borderRadius: '50px', 
                     width: '180px', 
                     '& .MuiOutlinedInput-root': {
                       padding: '0 8px', 
                       borderRadius: '50px', 
-                      height: '40px', // Full 40px Height
+                      height: '40px', 
                       fontSize: '14px',
                       color: VAR_BLACK,
                       fontWeight: 400, 
                     },
-                    // Ensure the label shrinks correctly within the 40px height
                     '& .MuiInputLabel-root': { 
-                        transform: 'translate(14px, 10px) scale(1)', // Start position
+                        transform: 'translate(14px, 10px) scale(1)', 
                         fontSize: '14px' 
                     },
                     '& .MuiInputLabel-root.MuiInputLabel-shrink': {
-                        transform: 'translate(14px, -9px) scale(0.75)', // Shrunk position
+                        transform: 'translate(14px, -9px) scale(0.75)', 
                     },
                     '& .MuiSelect-select': { 
-                        paddingTop: '9px', // Adjust internal padding
+                        paddingTop: '9px', 
                         paddingBottom: '9px',
                         minHeight: 'auto',
                     },
@@ -482,170 +503,164 @@ const AdminDashboardPage: React.FC = () => {
 
               </Box>
 
-              {/* 1. KPI CARDS ROW (4 CARDS) */}
-              {isDataLoading ? (
-                  <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '200px' }}>
-                      <CircularProgress sx={{ color: VAR_PURPLE }} />
-                  </Box>
-              ) : (
-                <Grid container spacing={3}>
-                  {kpiData.map((kpi, index) => (
-                    <Grid key={index} size={{ xs: 12, sm: 6, md: 3 }}>
+
+              {/* --- MAIN GRID LAYOUT (2 COLUMNS: 50% / 50%) --- */}
+              <Grid container spacing={3}>
+
+                {/* === LEFT COLUMN (50%) === */}
+                <Grid size={{ xs: 12, md: 6 }}>
+                   <Stack spacing={3}>
+
+                      {/* 1. KPI CARDS (Nested Grid) */}
+                      <Grid container spacing={3}>
+                        {kpiData.map((kpi, index) => (
+                          <Grid key={index} size={{ xs: 12, sm: 6 }}> {/* 2 per row */}
+                            <Card sx={{ 
+                              borderRadius: '25px', 
+                              height: '160px', 
+                              background: VAR_WHITE,
+                              boxShadow: '0 4px 4px rgba(0, 0, 0, 0.05)',
+                              border: `1px solid ${grey[300]}`, 
+                            }}>
+                              <CardContent sx={{ position: 'relative', p: '24px', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', boxSizing: 'border-box' }}>
+                                
+                                <h2>{kpi.title}</h2>
+
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', height: '65px', marginTop: '10px' }}>
+                                  <h1 style={{ margin: 0, lineHeight: '65px', color: VAR_BLACK }}>{kpi.value}</h1>
+                                  <Box 
+                                    onClick={() => handleIconClick(kpi.key)}
+                                    sx={{
+                                      width: '40px',
+                                      height: '40px',
+                                      borderRadius: '50%',
+                                      bgcolor: VAR_YELLOW, 
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      color: VAR_BLACK, 
+                                      cursor: 'pointer',
+                                      transition: 'transform 0.2s',
+                                      '&:hover': { transform: 'scale(1.1)' }
+                                  }}>
+                                    <span style={{ fontSize: '20px' }}>{kpi.icon}</span>
+                                  </Box>
+                                </Box>
+
+                              </CardContent>
+                            </Card>
+                          </Grid>
+                        ))}
+                      </Grid>
+
+                      {/* 2. PIE CHART (Category) */}
                       <Card sx={{ 
                         borderRadius: '25px', 
-                        height: '127px', 
-                        background: VAR_WHITE,
-                        boxShadow: '0 4px 4px rgba(0, 0, 0, 0.05)',
-                        border: `1px solid ${grey[300]}`, // Card Border
-                      }}>
-                        <CardContent sx={{ position: 'relative', p: '20px' }}>
-                          
-                          {/* Title (16px, Semi-Bold) */}
-                          <h2 style={{ 
-                            fontWeight: WEIGHT_BOLD, 
-                            fontSize: '16px', 
-                            margin: 0, 
-                            color: VAR_BLACK
-                          }}>
-                            {kpi.title}
-                          </h2>
-
-                          {/* Value (60px, Extra Bold) / Icon Row */}
-                          <Box sx={{ 
-                              display: 'flex', 
-                              justifyContent: 'space-between', 
-                              alignItems: 'center', 
-                              height: '65px',
-                              marginTop: '10px' // Spacing between title and value/icon row
-                          }}>
-                            
-                            {/* KPI Value */}
-                            <h1 style={{ 
-                              margin: 0, 
-                              lineHeight: '65px',
-                              color: VAR_BLACK
-                            }}>
-                              {kpi.value}
-                            </h1>
-
-                            {/* Icon Ellipse */}
-                            <Box sx={{
-                              width: '40px',
-                              height: '40px',
-                              borderRadius: '50%',
-                              bgcolor: VAR_YELLOW, // Primary brand yellow
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              color: VAR_BLACK // Icon color
-                            }}>
-                              <span style={{ fontSize: '20px' }}>{kpi.icon}</span>
-                            </Box>
-                          </Box>
-
-                        </CardContent>
-                      </Card>
-                    </Grid>
-                  ))}
-                </Grid>
-              )}
-
-              {/* 2. CHARTS ROW (Using Figma Rectangles 12 & 13) */}
-              <Grid container spacing={3} sx={{ mt: 3 }}>
-                  
-                  {/* CHART 1: By Category (Figma Left Chart) */}
-                  <Grid size={{ xs: 12, md: 6 }}>
-                      <Card sx={{ 
-                        borderRadius: '25px', 
-                        height: '280px', 
+                        height: '340px', 
                         background: VAR_WHITE, 
                         boxShadow: '0 4px 4px rgba(0, 0, 0, 0.05)',
-                        border: `1px solid ${grey[300]}`, // Card Border
+                        border: `1px solid ${grey[300]}`, 
                       }}>
-                          <Box sx={{ p: 3, pt: 3, pb: 0 }}>
+                          <Box sx={{ px: 3, pt: 3, pb: 0 }}>
                               <h2 style={{ margin: 0 }}>By Category</h2>
                           </Box>
                           <CardContent sx={{ pt: 0 }}>
-                              <Box sx={{ height: 180 }}>
-                                  {/* PIE CHART IMPLEMENTATION */}
+                              <Box sx={{ height: 240 }}> 
                                   <ResponsiveContainer width="100%" height="100%">
-                                      <PieChart>
+                                      <PieChart onMouseEnter={(_, index) => setActiveIndex(index)} onMouseLeave={() => setActiveIndex(-1)}>
                                           <Pie
-                                              data={pieChartDataMock}
+                                              data={pieChartData}
                                               dataKey="value"
                                               nameKey="name"
                                               cx="50%"
                                               cy="50%"
-                                              outerRadius={60}
+                                              innerRadius={75} 
+                                              outerRadius={100} 
                                               fill="#8884d8"
+                                              label={renderCustomizedLabel}
                                               labelLine={false}
+                                              activeIndex={activeIndex}
+                                              activeShape={renderActiveShape}
                                           >
-                                              {pieChartDataMock.map((entry, index) => (
+                                              {pieChartData.map((entry, index) => (
                                                   <Cell key={`cell-${index}`} fill={entry.color} />
                                               ))}
                                           </Pie>
-                                          <Tooltip formatter={(value, name, props) => [`${value} complaints`, props.payload.name]} />
+                                          <Tooltip formatter={(value, name, props) => [`${value} complaints`, name]} />
                                           <Legend layout="horizontal" align="center" verticalAlign="bottom" wrapperStyle={{ paddingTop: '10px' }} />
                                       </PieChart>
                                   </ResponsiveContainer>
-                                  {/* END PIE CHART IMPLEMENTATION */}
-                                  <Stack direction="row" spacing={2} justifyContent="center" sx={{ mt: 2 }}>
-                                      {/* Using VAR_WHITE for Chip text */}
-                                      {pieChartDataMock.map(d => <Chip key={d.name} label={`${d.name}: ${d.value}`} size="small" sx={{ bgcolor: d.color, color: VAR_WHITE, fontWeight: WEIGHT_MEDIUM }} />)}
-                                  </Stack>
                               </Box>
                           </CardContent>
                       </Card>
-                  </Grid>
 
-                  {/* CHART 2: By Hostel (Figma Right Chart) */}
-                  <Grid size={{ xs: 12, md: 6 }}>
-                      <Card sx={{ 
-                        borderRadius: '25px', 
-                        height: '280px', 
-                        background: VAR_WHITE, 
-                        boxShadow: '0 4px 4px rgba(0, 0, 0, 0.05)',
-                        border: `1px solid ${grey[300]}`, // Card Border
-                      }}>
-                          <Box sx={{ px: 3, pt: 3, pb: 0 }}>
-                              <h2 style={{ margin: 0 }}>By Hostel</h2>
-                          </Box>
-                          <CardContent sx={{ pt: 0 }}>
-                              <Box sx={{ height: 180 }}>
-                                  {/* BAR CHART IMPLEMENTATION (LineChart structure for minimal refactor) */}
-                                  <ResponsiveContainer width="100%" height="100%">
-                                        <LineChart data={barChartDataMock} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-                                            <CartesianGrid strokeDasharray="3 3" />
-                                            <XAxis dataKey="name" />
-                                            <YAxis />
-                                            <Tooltip />
-                                            <Legend />
-                                            <Line type="monotone" dataKey="complaints" stroke="#8884d8" name="Complaints" /> 
-                                        </LineChart>
-                                  </ResponsiveContainer>
-                              </Box>
-                          </CardContent>
-                      </Card>
-                  </Grid>
-              </Grid>
+                   </Stack>
+                </Grid>
 
-              {/* 3. HIGH POPULARITY / RECENT ACTIVITY ROW (Figma Frame 1) */}
-              <Grid container spacing={3} sx={{ mt: 3 }}>
-                <Grid size={12}>
+
+                {/* === RIGHT COLUMN (50%) - HIGH POPULARITY === */}
+                <Grid size={{ xs: 12, md: 6 }}>
                     <Card sx={{ 
                       borderRadius: '25px', 
+                      height: '100%', // Full height of column
+                      minHeight: '680px', // Approximate height of Left Column (160+160+gap+340) to align bottom
                       background: VAR_WHITE, 
                       boxShadow: '0 4px 4px rgba(0, 0, 0, 0.05)',
-                      border: `1px solid ${grey[300]}`, // Card Border
+                      border: `1px solid ${grey[300]}`, 
                     }}>
                         <Box sx={{ px: 3, pt: 3, pb: 0 }}>
                             <h2 style={{ margin: 0 }}>High Popularity</h2>
                         </Box>
-                        <CardContent sx={{ pt: 0 }}>
-                            <p style={{ fontSize: '14px' }}>[Placeholder for list of High Popularity Complaints/Recent Activity]</p>
+                        <CardContent sx={{ pt: 2, overflowY: 'auto', maxHeight: '650px' }}> 
+                             {isDataLoading ? (
+                                <Box sx={{ display: 'flex', justifyContent: 'center', pt: 5 }}>
+                                  <CircularProgress sx={{ color: VAR_PURPLE }} />
+                                </Box>
+                             ) : (
+                                <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+                                    {popularComplaints.map((complaint) => (
+                                        <li key={complaint.id} style={{ 
+                                            borderBottom: `1px solid ${grey[200]}`, 
+                                            padding: '16px 0', 
+                                            display: 'flex',
+                                            justifyContent: 'space-between',
+                                            alignItems: 'center'
+                                        }}>
+                                            <Box>
+                                                <p style={{ margin: '0 0 4px 0', fontWeight: 'bold', color: VAR_BLACK }}>
+                                                    {complaint.complaint_title || `Complaint #${complaint.id}`}
+                                                </p>
+                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: grey[600] }}>
+                                                  <p style={{ margin: 0, fontSize: '12px' }}>
+                                                      {complaint.complaint_category} • {new Date(complaint.created_at).toLocaleDateString()}
+                                                  </p>
+                                                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, ml: 1, fontSize: '12px', color: VAR_PURPLE, fontWeight: 'bold' }}>
+                                                      <FaArrowUp size={10} /> 
+                                                      <span>{complaint.complaint_upvote || 0}</span>
+                                                  </Box>
+                                                </Box>
+                                            </Box>
+                                            <Chip 
+                                                label={complaint.complaint_status} 
+                                                size="small" 
+                                                sx={{ 
+                                                    bgcolor: complaint.complaint_status === 'Stuck' ? '#F97316' : 
+                                                             complaint.complaint_status === 'Closed Case' ? '#22C55E' : VAR_PURPLE,
+                                                    color: VAR_WHITE,
+                                                    fontWeight: 500
+                                                }}
+                                            />
+                                        </li>
+                                    ))}
+                                    {popularComplaints.length === 0 && (
+                                        <p style={{ color: grey[500], fontStyle: 'italic', textAlign: 'center', paddingTop: '20px' }}>No popular public complaints found.</p>
+                                    )}
+                                </ul>
+                             )}
                         </CardContent>
                     </Card>
                 </Grid>
+
               </Grid>
 
           </Box>

@@ -3,21 +3,75 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ------------------------------------------- */
+/* CSS COLOR VARIABLES (Color Palette)         */
+/* ------------------------------------------- */
 
+:root {
+  /* Primary Brand Purple (e.g., Header, Active Nav) */
+  --color-primary-purple: #491D74;
+
+  /* Secondary Brand Yellow (e.g., Toggles, Action Buttons) */
+  --color-secondary-yellow: #FBDD50;
+
+  /* Black (Text, Icons) */
+  --color-black: #000000;
+
+  /* White (Background, Text) */
+  --color-white: #FFFFFF;
+}
+
+/* ------------------------------------------- */
+/* BASE STYLES (MOBILE VIEW) - < 640px         */
+/* ------------------------------------------- */
 
 body {
   font-family: 'Roboto', sans-serif;
-  font-size: 16px;
+  font-size: 16px; /* Standard body text size for all views */
 }
 
+/* Base H1: Mobile View (26px) */
 h1 {
   font-family: 'Roboto', sans-serif;
-  font-size: 20px;
+  font-size: 26px; /* Mobile View size */
   font-weight: 700;
 }
 
+/* Base H2: Mobile View (20px) */
 h2 {
   font-family: 'Roboto', sans-serif;
-  font-size: 18px;
+  font-size: 20px; /* Mobile View size */
   font-weight: 700;
+}
+
+
+/* ------------------------------------------- */
+/* TABLET VIEW - @media (min-width: 640px)     */
+/* ------------------------------------------- */
+
+@media (min-width: 640px) {
+  /* Tablet H1: 28px */
+  h1 {
+    font-size: 28px;
+  }
+  /* Tablet H2: 22px */
+  h2 {
+    font-size: 22px;
+  }
+}
+
+
+/* ------------------------------------------- */
+/* DESKTOP VIEW - @media (min-width: 768px)    */
+/* ------------------------------------------- */
+
+@media (min-width: 768px) {
+  /* Desktop H1: 32px */
+  h1 {
+    font-size: 32px;
+  }
+  /* Desktop H2: 26px */
+  h2 {
+    font-size: 26px;
+  }
 }

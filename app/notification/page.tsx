@@ -187,7 +187,6 @@ const NotificationPage: React.FC = () => {
                     onClick={() => handleNotificationClick(notif)}
                     sx={{ 
                       backgroundColor: 'transparent', // Light background for unread
-                      '&:hover': { backgroundColor: !notif.is_read ? grey[200] : grey[50] },
                       pt: 1.5,
                       pb: 1.5
                     }}

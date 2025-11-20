@@ -1,237 +1,247 @@
 "use client";
 
-import { useRouter } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
-import { usePathname } from 'next/navigation';import { FaBars, FaUserCircle, FaBell, FaSignOutAlt, FaTachometerAlt, FaPlus, FaHistory, FaClipboardList, FaCogs } from 'react-icons/fa';
+import { FaCircle, FaBell } from 'react-icons/fa'; 
+import { 
+  Box, Button, List, ListItemButton, ListItemIcon, ListItemText, 
+  Typography, ToggleButton, ToggleButtonGroup, Divider
+} from '@mui/material';
+import { grey } from '@mui/material/colors';
+import moment from 'moment';
+import AdminLayout from '../../components/adminLayout'; 
+import { supabase } from '../../lib/supabaseClient'; 
 
-const AdminNotificationPage: React.FC = () => {
-  const router = useRouter(); 
-        const [isSidebarOpen, setSidebarOpen] = useState(false);
-        const [isMobile, setIsMobile] = useState(false);
-        const headerHeight = 60; 
-        const [isVerySmallScreen, setIsVerySmallScreen] = useState(false);
-        const [hoveredIcon, setHoveredIcon] = React.useState<string | null>(null);
-      
-       // Toggle sidebar on small screens
-        const toggleSidebar = () => {
-          setSidebarOpen(prev => !prev);
-        };
-        const [hoveredMenuItem, setHoveredMenuItem] = useState<string | null>(null);
-        const pathname = usePathname();
-    
-        const [gridKey, setGridKey] = useState(0);
-    
-        const handleSidebarToggle = () => {
-        setSidebarOpen(prev => !prev);
-        setGridKey(prev => prev + 1); // force remount
-      };
-    
-      // Detect window size for responsiveness
-      useEffect(() => {
-          // Handle resize
-          const handleResize = () => {
-            const width = window.innerWidth;
-              if (width < 768) {
-                setIsMobile(true);
-              } else {
-                setIsMobile(false);
-              }
-              setIsVerySmallScreen(width < 480); // For example, less than 480px is very small
-            };
-            
-        handleResize();
-        window.addEventListener('resize', handleResize);
-        return () => window.removeEventListener('resize', handleResize);
-      }, []);
-    
-      return (
-        <>
-          {/* Header */}
-                <header
-                  style={{
-                    backgroundColor: '#491d74',
-                    display: 'flex',
-                    position: 'fixed',
-                    top: 0,
-                    height: 55,
-                    width: '100%',
-                    alignItems: 'center',
-                    padding: '10px 20px',
-                    zIndex: 1000,
-          
-                  }}
-                  className="w-full"
-                >
-                  {isMobile && (
-                    <div style={{ cursor: 'pointer', marginRight: '10px' }} onClick={toggleSidebar}>
-                      <FaBars size={20} color="white" style={{color: hoveredIcon === 'sidebar' ? '#ccc' : 'white', }} 
-                      onMouseEnter={() => setHoveredIcon('sidebar')}
-                      onMouseLeave={() => setHoveredIcon(null)}
-                    /> 
-                    </div>
-                  )}
-                  <img
-                    src="/logobw.png"
-                    alt="Logo"
-                    className="h-8 w-auto"
-                    style={{ cursor: 'pointer'}}
-                    onClick={() => {
-                      if (isMobile) toggleSidebar();
-                    }}
-                  />
-                  <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '15px' }}>
-                    <div
-                      style={{ cursor: 'pointer', color: 'white', fontSize: '10px' }}
-                      onClick={() => router.push('/dashboard')}
-                    >
-                      Student Page
-                    </div>
-                    <FaBell size={20} style={{ cursor: 'pointer', color: hoveredIcon === 'bell' ? '#ccc' : 'white', }} 
-                    onMouseEnter={() => setHoveredIcon('bell')}
-                    onMouseLeave={() => setHoveredIcon(null)}
-                    onClick={() => router.push('/adminNotification')} />
-                    <FaUserCircle size={20} style={{ cursor: 'pointer', color: hoveredIcon === 'profile' ? '#ccc' : 'white', }} 
-                    onMouseEnter={() => setHoveredIcon('profile')}
-                    onMouseLeave={() => setHoveredIcon(null)}
-                    onClick={() => router.push('/adminProfile')} />
-                  </div>
-                </header>
-          
-                {/* Sidebar Container */}
-                <div style={{ minHeight: 'calc(100vh - 60px)', position: 'relative' }}>
-                  {(isSidebarOpen || !isMobile) && (
-                    <div
-                      style={{
-                        position: isVerySmallScreen && isSidebarOpen ? 'fixed' : 'fixed', // keep fixed for small screens
-                        top: `${headerHeight}px`,
-                        left: isVerySmallScreen && isSidebarOpen ? 0 : 0,
-                        width: isVerySmallScreen && isSidebarOpen ? '100%' : '250px',
-                        height: isVerySmallScreen && isSidebarOpen ? 'calc(100vh - 60px)' : `calc(100vh - ${headerHeight}px)`,
-                        backgroundColor: '#fff',
-                        color: '#000',
-                        paddingTop: '10px',
-                        boxShadow: isVerySmallScreen && isSidebarOpen ? 'none' : '2px 0 5px rgba(0,0,0,0.1)',
-                        overflowY: 'auto',
-                        zIndex: 1000,
-                      }}
-                    >
-                      {/* Sidebar content */}
-                      <div style={{ paddingBottom: '50px' }}> 
-                        <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                          <li
-                            style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                              backgroundColor: pathname === '/adminDashboard'
-                                    ? '#491d74' // active page: purple background
-                                    : hoveredMenuItem === 'Dashboard'
-                                      ? '#e0e0e0' // hover: gray background
-                                      : 'transparent',   
-                              color: pathname === '/adminDashboard' ? 'white' : 'black',                 
-                              fontWeight: pathname === '/adminDashboard' ? 'bold' : 'normal',
-                            }}
-                            onMouseEnter={() => setHoveredMenuItem('Dashboard')}
-                            onMouseLeave={() => setHoveredMenuItem(null)}
-                            onClick={() => router.push('/adminDashboard')}
-                          >
-                            <FaTachometerAlt size={20} style={{ marginRight: '10px' }} /> Dashboard
-                          </li>
-                          <li
-                            style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                                backgroundColor: pathname === '/complaintManagement'
-                                      ? '#491d74' // active page: purple background
-                                      : hoveredMenuItem === 'Complaint Management'
-                                        ? '#e0e0e0' // hover: gray background
-                                        : 'transparent',   
-                                color: pathname === '/complaintManagement' ? 'white' : 'black',                 
-                                fontWeight: pathname === '/complaintManagement' ? 'bold' : 'normal',
-                             }}
-                             onMouseEnter={() => setHoveredMenuItem('Complaint Management')}
-                            onMouseLeave={() => setHoveredMenuItem(null)}
-                            onClick={() => router.push('/complaintManagement')}
-                          >
-                            <FaClipboardList size={20} style={{ marginRight: '10px' }} /> Complaint Management
-                          </li>
-                          <li
-                            style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                              backgroundColor: pathname === '/technicianManagement'
-                                    ? '#491d74' // active page: purple background
-                                    : hoveredMenuItem === 'Technician Management'
-                                      ? '#e0e0e0' // hover: gray background
-                                      : 'transparent',   
-                                    color: pathname === '/technicianManagement' ? 'white' : 'black',                 
-                                    fontWeight: pathname === '/technicianManagement' ? 'bold' : 'normal',
-                             }}
-                             onMouseEnter={() => setHoveredMenuItem('Technician Management')}
-                            onMouseLeave={() => setHoveredMenuItem(null)}
-                            onClick={() => router.push('/technicianManagement')}
-                          >
-                            <FaHistory size={20} style={{ marginRight: '10px' }} /> Technician Management
-                          </li>
-                        </ul>
-                      </div>
-                      <div
-                        style={{
-                          position: 'absolute',
-                          bottom: '10px',
-                          left: 0,
-                          width: '250px',
-                          padding: '2px',
-                        }}
-                      >
-                        <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                          <li
-                            style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                              backgroundColor: pathname === '/adminSetting'
-                                    ? '#491d74' // active page: purple background
-                                    : hoveredMenuItem === 'Setting'
-                                      ? '#e0e0e0' // hover: gray background
-                                      : 'transparent',   
-                                    color: pathname === '/adminSetting' ? 'white' : 'black',                 
-                                    fontWeight: pathname === '/adminSetting' ? 'bold' : 'normal',
-                                   }}
-                            onMouseEnter={() => setHoveredMenuItem('Setting')}
-                            onMouseLeave={() => setHoveredMenuItem(null)}
-                            onClick={() => router.push('/adminSetting')}
-                          >
-                            <FaCogs size={20} style={{ marginRight: '10px' }} /> Setting
-                          </li>
-                          <li
-                            style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center', color: 'red',
-                              backgroundColor:
-                                      hoveredMenuItem === 'Logout'
-                                      ? '#e0e0e0' // hover: gray background
-                                      : 'transparent',   
-                                   }}
-                            onMouseEnter={() => setHoveredMenuItem('Logout')}
-                            onMouseLeave={() => setHoveredMenuItem(null)}
-                            onClick={() => router.push('/')}
-                          >
-                            <FaSignOutAlt size={20} style={{ marginRight: '10px' }} /> Logout
-                          </li>
-                        </ul>
-                      </div>
-                    </div>
-                  )}
-    
-            {/* Main Content */}
-            <div
-              style={{
-                padding: '20px',
-               marginLeft: (isSidebarOpen || !isMobile) ? '250px' : '0',
-               marginTop: 60,
-                transition: 'margin-left 0.3s ease',
-                display: 'flex',
-                flexDirection: 'column',
-                height: 'calc(100vh - 60px)',
-                boxSizing: 'border-box',
-                flex: 1 
+// --- Interface ---
+interface Notification {
+  id: number;
+  created_at: string;
+  user_id: string;
+  message: string;
+  is_read: boolean;
+  complaint_id: number | null;
+}
+
+// --- UPDATED SAMPLE DATA (Based on your Admin Logic) ---
+const sampleNotifications: Notification[] = [
+  { 
+    id: 1, 
+    created_at: moment().subtract(3, 'days').toISOString(), 
+    user_id: 's', 
+    message: "Your complaint 'Broken chair in library' has been pending review for 3 days.", 
+    is_read: false, 
+    complaint_id: 101 
+  },
+  { 
+    id: 2, 
+    created_at: moment().subtract(3, 'days').toISOString(), 
+    user_id: 's', 
+    message: "Update: Your complaint 'Leaking faucet' has been In Review for 3 days.", 
+    is_read: false, 
+    complaint_id: 102 
+  },
+  { 
+    id: 3, 
+    created_at: moment().subtract(7, 'days').toISOString(), 
+    user_id: 's', 
+    message: "Alert: 'Pest issue in Room 201' has been marked as Stuck (7 days In Progress).", 
+    is_read: true, 
+    complaint_id: 103 
+  },
+  { 
+    id: 4, 
+    created_at: moment().subtract(7, 'days').toISOString(), 
+    user_id: 's', 
+    message: "Reminder: Your complaint 'Wifi Connection' has been Stuck for 7 days.", 
+    is_read: true, 
+    complaint_id: 104 
+  },
+];
+// --- END SAMPLE DATA ---
+
+
+const NotificationPage: React.FC = () => {
+  // Data states
+  const [allNotifications, setAllNotifications] = useState<Notification[]>([]);
+  const [filteredNotifications, setFilteredNotifications] = useState<Notification[]>([]);
+  const [filter, setFilter] = useState<'all' | 'unread'>('all');
+  const [loading, setLoading] = useState(true);
+
+  // --- Fetch Notifications Effect ---
+  useEffect(() => {
+    async function fetchNotifications() {
+      setLoading(true);
+      setAllNotifications(sampleNotifications); 
+      setLoading(false); 
+    }
+    fetchNotifications();
+  }, []); 
+
+  // --- Filtering Effect ---
+  useEffect(() => {
+    if (filter === 'unread') {
+      setFilteredNotifications(allNotifications.filter(n => !n.is_read));
+    } else {
+      setFilteredNotifications(allNotifications);
+    }
+  }, [filter, allNotifications]);
+
+  // --- Handlers ---
+  const handleFilterChange = (event: React.MouseEvent<HTMLElement>, newFilter: 'all' | 'unread') => {
+    if (newFilter !== null) setFilter(newFilter);
+  };
+
+  const handleNotificationClick = (notif: Notification) => {
+    if (notif.complaint_id) console.log('Navigate to complaint:', notif.complaint_id);
+  };
+  
+  const handleMarkAllAsRead = async () => {
+    const updated = allNotifications.map(n => ({ ...n, is_read: true }));
+    setAllNotifications(updated);
+  };
+  
+  // --- RENDER ---
+  return (
+    <AdminLayout>
+      <Box
+        sx={{
+          display: 'flex', 
+          flexDirection: 'column', 
+          height: '100%', 
+          width: '100%',
+          maxWidth: '100%',
+          mt: 0.65, 
+        }}
+      >
+        {/* Title Header */}
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+          <h1 className="text-left text-xl font-bold">Notifications</h1> 
+          <Button 
+            variant="text" 
+            size="small"
+            onClick={handleMarkAllAsRead}
+            disabled={allNotifications.filter(n => !n.is_read).length === 0}
+            sx={{ 
+                color: '#491d74', 
+                textTransform: 'none' 
             }}
           >
-          <h1>Admin Notification Page Content</h1>
-          {/* Your notifications list or content */}
-        </div>
-      </div>
-    </>
+            Mark all as read
+          </Button>
+        </Box>
+
+        {/* Filter Toggles */}
+        <ToggleButtonGroup
+              value={filter}
+              exclusive
+              onChange={handleFilterChange}
+              aria-label="notification filter"
+              size="small"
+              sx={{ 
+                mt: 0.5,
+                mb: 2, 
+                alignSelf: 'flex-start',
+                borderRadius: '50px', 
+                boxShadow: 1, 
+                '& .MuiToggleButtonGroup-grouped': {
+                  '&:first-of-type': { borderTopLeftRadius: '50px', borderBottomLeftRadius: '50px' },
+                  '&:last-of-type': { borderTopRightRadius: '50px', borderBottomRightRadius: '50px' },
+                }
+               }} 
+            >
+              <ToggleButton 
+                value="all" 
+                aria-label="all"
+                sx={{
+                  width: '100px', 
+                  height: '40px', 
+                  typography: 'body1', 
+                  textTransform: 'none', 
+                  // Unselected button is white/gray border
+                  
+                  // --- SELECTED STATE: Solid Yellow ---
+                  '&.Mui-selected, &.Mui-selected:hover': { 
+                    backgroundColor: 'var(--color-secondary-yellow)', // Solid yellow
+                    color: 'var(--color-black)', // Black text for contrast
+                  } 
+                }}
+              >
+                All
+              </ToggleButton>
+              <ToggleButton 
+                value="unread" 
+                aria-label="unread"
+                sx={{
+                  width: '100px', 
+                  height: '40px', 
+                  typography: 'body1', 
+                  textTransform: 'none', 
+                  
+                  '&.Mui-selected, &.Mui-selected:hover': { 
+                    backgroundColor: 'var(--color-secondary-yellow)', 
+                    color: 'var(--color-black)', 
+                  } 
+                }}
+              >
+                Unread
+              </ToggleButton>
+            </ToggleButtonGroup>
+
+        {/* Notification List Container */}
+        <Box sx={{ 
+          flex: 1, 
+          width: '100%', 
+          minHeight: '300px', 
+          overflowY: 'auto', 
+          backgroundColor: 'var(--color-white)', 
+          borderTop: `1px solid ${grey[300]}`,
+        }}>
+
+          {loading && <Typography sx={{ p: 2 }}>Loading...</Typography>}
+          
+          {/* Empty State */}
+          {!loading && filteredNotifications.length === 0 && (
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mt: 8, opacity: 0.6 }}>
+              <FaBell size={48} color={grey[400]} style={{ marginBottom: '16px' }} />
+              <Typography sx={{ color: grey[600] }}>
+                {filter === 'unread' ? "You're all caught up!" : "No notifications yet."}
+              </Typography>
+            </Box>
+          )}
+
+          {/* List of Notifications */}
+          {!loading && filteredNotifications.length > 0 && (
+            <List disablePadding>
+              {filteredNotifications.map((notif, index) => (
+                <React.Fragment key={notif.id}>
+                  <ListItemButton 
+                    onClick={() => handleNotificationClick(notif)}
+                    sx={{ 
+                      backgroundColor: 'transparent',
+                      pt: 1.5,
+                      pb: 1.5
+                    }}
+                  >
+                    <ListItemIcon sx={{ minWidth: '32px' }}>
+                      {!notif.is_read && <FaCircle size={8} color="#491d74" />}
+                    </ListItemIcon>
+                    <ListItemText
+                      primary={
+                        <Typography variant="body1" sx={{ fontWeight: !notif.is_read ? 'normal' : 'normal' }}>
+                          {notif.message}
+                        </Typography>
+                      }
+                      secondary={moment(notif.created_at).fromNow()}
+                    />
+                  </ListItemButton>
+                  {index < filteredNotifications.length - 1 && <Divider component="li" />}
+                </React.Fragment>
+              ))}
+            </List>
+          )}
+        </Box>
+      </Box>
+    </AdminLayout>
   );
 };
 
-export default AdminNotificationPage;
+export default NotificationPage;

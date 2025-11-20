@@ -327,7 +327,7 @@ const CreatePage: React.FC = () => {
                             <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>Hostel Location</label>
                             <input
                                 type="text"
-                                placeholder="e.g., L06: Level 2"
+                                placeholder="e.g., L06: Level 2, K01: 148"
                                 value={hostelLocation}
                                 onChange={e => setHostelLocation(e.target.value)}
                                 style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #ccc' }}
@@ -348,7 +348,11 @@ const CreatePage: React.FC = () => {
                                 <option value="Electrical">Electrical</option>
                                 <option value="Plumbing">Plumbing</option>
                                 <option value="Furniture">Furniture</option>
-                                <option value="Other">Other</option>
+                                <option value="Locksmith">Locksmith</option>
+                                <option value="Network">Network</option>
+                                <option value="Application">Application</option>
+                                <option value="General">General</option>
+                                <option value="Pest">Pest</option>
                             </select>
                         </div>
 

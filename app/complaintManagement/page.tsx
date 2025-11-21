@@ -29,6 +29,7 @@ import { grey } from '@mui/material/colors';
 import { DataGrid, GridRenderCellParams, GridColDef, GridSortModel } from '@mui/x-data-grid';
 import { supabase } from '../../lib/supabaseClient';
 import moment from 'moment';
+import AdminLayout from '@/components/adminLayout';
 
 // --- DEFINING THE ITEM COMPONENT ---
 const Item = styled(Paper)(({ theme }) => ({
@@ -531,186 +532,9 @@ const ComplaintManagementPage: React.FC = () => {
   };
 
   return (
-    <>
-      {/* Header */}
-      <header
-        style={{
-          backgroundColor: '#491d74',
-                display: 'flex',
-                position: 'fixed',
-                top: 0,
-                height: 55,
-                width: '100%',
-                alignItems: 'center',
-                padding: '10px 20px',
-                zIndex: 1000,
-        }}
-        className="w-full"
-      >
-        {isMobile && (
-          <div style={{ cursor: 'pointer', marginRight: '10px' }} onClick={toggleSidebar}>
-            <FaBars size={20} color="white" style={{color: hoveredIcon === 'sidebar' ? '#ccc' : 'white', }} 
-            onMouseEnter={() => setHoveredIcon('sidebar')}
-            onMouseLeave={() => setHoveredIcon(null)}
-          /> 
-          </div>
-        )}
-        <img
-          src="/logobw.png"
-          alt="Logo"
-          className="h-8 w-auto"
-          style={{ cursor: 'pointer' }}
-          onClick={() => {
-            if (isMobile) toggleSidebar();
-          }}
-        />
-        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '15px' }}>
-          <div
-            style={{ cursor: 'pointer', color: 'white', fontSize: '10px' }}
-            onClick={() => router.push('/dashboard')}
-          >
-            Student Page
-          </div>
-          <FaBell 
-            size={20} 
-            style={{ cursor: 'pointer', color: 'white' }} 
-            onMouseEnter={() => setHoveredIcon('bell')}
-            onMouseLeave={() => setHoveredIcon(null)}
-            onClick={() => router.push('/adminNotification')} />
-          <FaUserCircle 
-            size={20} 
-            style={{ cursor: 'pointer', color: hoveredIcon === 'profile' ? '#ccc' : 'white', }} 
-            onMouseEnter={() => setHoveredIcon('profile')}
-            onMouseLeave={() => setHoveredIcon(null)}
-            onClick={() => router.push('/adminProfile')} />
-        </div>
-      </header>
-
-      {/* Sidebar Container */}
-      <div style={{ minHeight: 'calc(100vh - 60px)', position: 'relative' }}>
-        {(isSidebarOpen || !isMobile) && (
-          <div
-            style={{
-              position: isVerySmallScreen && isSidebarOpen ? 'fixed' : 'fixed', 
-              top: `${headerHeight}px`,
-              left: isVerySmallScreen && isSidebarOpen ? 0 : 0,
-              width: isVerySmallScreen && isSidebarOpen ? '100%' : '250px',
-              height: isVerySmallScreen && isSidebarOpen ? 'calc(100vh - 60px)' : `calc(100vh - ${headerHeight}px)`,
-              backgroundColor: '#fff',
-                    color: '#000',
-                    paddingTop: '10px',
-                    boxShadow: isVerySmallScreen && isSidebarOpen ? 'none' : '2px 0 5px rgba(0,0,0,0.1)',
-                    overflowY: 'auto',
-                    zIndex: 1000,
-            }}
-          >
-            {/* Sidebar content */}
-            <div style={{ paddingBottom: '50px' }}> 
-                <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                    <li
-                    style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                        backgroundColor: pathname === '/adminDashboard'
-                            ? '#491d74' 
-                            : hoveredMenuItem === 'Dashboard'
-                                ? '#e0e0e0' 
-                                : 'transparent',   
-                        color: pathname === '/adminDashboard' ? 'white' : 'black',                 
-                        fontWeight: pathname === '/adminDashboard' ? 'bold' : 'normal',
-                    }}
-                    onMouseEnter={() => setHoveredMenuItem('Dashboard')}
-                    onMouseLeave={() => setHoveredMenuItem(null)}
-                    onClick={() => router.push('/adminDashboard')}
-                    >
-                    <FaTachometerAlt size={20} style={{ marginRight: '10px' }} /> Dashboard
-                    </li>
-                    <li
-                    style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                        backgroundColor: pathname === '/complaintManagement'
-                                ? '#491d74' 
-                                : hoveredMenuItem === 'Complaint Management'
-                                ? '#e0e0e0' 
-                                : 'transparent',   
-                        color: pathname === '/complaintManagement' ? 'white' : 'black',                 
-                        fontWeight: pathname === '/complaintManagement' ? 'bold' : 'normal',
-                        }}
-                        onMouseEnter={() => setHoveredMenuItem('Complaint Management')}
-                    onMouseLeave={() => setHoveredMenuItem(null)}
-                    onClick={() => router.push('/complaintManagement')}
-                    >
-                    <FaClipboardList size={20} style={{ marginRight: '10px' }} /> Complaint Management
-                    </li>
-                    <li
-                    style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                        backgroundColor: pathname === '/technicianManagement'
-                            ? '#491d74' 
-                            : hoveredMenuItem === 'Technician Management'
-                                ? '#e0e0e0' 
-                                : 'transparent',   
-                            color: pathname === '/technicianManagement' ? 'white' : 'black',                 
-                            fontWeight: pathname === '/technicianManagement' ? 'bold' : 'normal',
-                        }}
-                        onMouseEnter={() => setHoveredMenuItem('Technician Management')}
-                    onMouseLeave={() => setHoveredMenuItem(null)}
-                    onClick={() => router.push('/technicianManagement')}
-                    >
-                    <FaHistory size={20} style={{ marginRight: '10px' }} /> Technician Management
-                    </li>
-                </ul>
-            </div>
-            <div
-              style={{
-                position: 'absolute',
-                bottom: '10px',
-                left: 0,
-                width: '250px',
-                padding: '2px',
-              }}
-            >
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                    <li
-                        style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                        backgroundColor: pathname === '/adminSetting'
-                                ? '#491d74' 
-                                : hoveredMenuItem === 'Setting'
-                                ? '#e0e0e0' 
-                                : 'transparent',   
-                                color: pathname === '/adminSetting' ? 'white' : 'black',                 
-                                fontWeight: pathname === '/adminSetting' ? 'bold' : 'normal',
-                                }}
-                        onMouseEnter={() => setHoveredMenuItem('Setting')}
-                        onMouseLeave={() => setHoveredMenuItem(null)}
-                        onClick={() => router.push('/adminSetting')}
-                    >
-                        <FaCogs size={20} style={{ marginRight: '10px' }} /> Setting
-                    </li>
-                    <li
-                        style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center', color: 'red',
-                        backgroundColor:
-                                hoveredMenuItem === 'Logout'
-                                ? '#e0e0e0' 
-                                : 'transparent',   
-                                }}
-                        onMouseEnter={() => setHoveredMenuItem('Logout')}
-                        onMouseLeave={() => setHoveredMenuItem(null)}
-                        onClick={() => router.push('/')}
-                    >
-                        <FaSignOutAlt size={20} style={{ marginRight: '10px' }} /> Logout
-                    </li>
-                </ul>
-            </div>
-          </div>
-        )}
-
-        {/* Main Content */}
-        <div
-          style={{
-            padding: '20px',
-            marginLeft: (isSidebarOpen || !isMobile) ? '250px' : '0',
-            transition: 'margin-left 0.3s ease',
-            height: 'calc(100vh - 60px)',
-            boxSizing: 'border-box'
-          }}
-        >
+    <AdminLayout>
+      {/* Main Content */}
+        
           {/* Main Content Box (Flex Column) */}
           <Box
             sx={{
@@ -718,7 +542,6 @@ const ComplaintManagementPage: React.FC = () => {
               flexDirection: 'column', 
               height: '100%', 
               width: '100%',
-              mt: '60px',
               maxWidth: '100%',
             }}
           >
@@ -1019,8 +842,8 @@ const ComplaintManagementPage: React.FC = () => {
               />
             </div>
           </Box>
-        </div>
-      </div>
+
+      
 
       {/* --- $$$ STATUS BANNER LAYOUT DIALOG $$$ --- */}
       <Dialog 
@@ -1422,7 +1245,7 @@ const ComplaintManagementPage: React.FC = () => {
           /* You can add further adjustments here */
         }
       `}</style>
-    </>
+    </AdminLayout>
   );
 };
 

@@ -12,7 +12,7 @@ import AdminLayout from '../../components/adminLayout';
 import { supabase } from '../../lib/supabaseClient'; 
 
 // --- Interface ---
-interface Notification {
+interface AdminNotification {
   id: number;
   created_at: string;
   user_id: string;
@@ -22,12 +22,12 @@ interface Notification {
 }
 
 // --- UPDATED SAMPLE DATA (Based on your Admin Logic) ---
-const sampleNotifications: Notification[] = [
+const sampleNotifications: AdminNotification[] = [
   { 
     id: 1, 
     created_at: moment().subtract(3, 'days').toISOString(), 
     user_id: 's', 
-    message: "Your complaint 'Broken chair in library' has been pending review for 3 days.", 
+    message: "The complaint 'Broken chair in library' has been pending review for 3 days.", 
     is_read: false, 
     complaint_id: 101 
   },
@@ -35,7 +35,7 @@ const sampleNotifications: Notification[] = [
     id: 2, 
     created_at: moment().subtract(3, 'days').toISOString(), 
     user_id: 's', 
-    message: "Update: Your complaint 'Leaking faucet' has been In Review for 3 days.", 
+    message: "Update: The complaint 'Leaking faucet' has been In Review for 3 days.", 
     is_read: false, 
     complaint_id: 102 
   },
@@ -51,7 +51,7 @@ const sampleNotifications: Notification[] = [
     id: 4, 
     created_at: moment().subtract(7, 'days').toISOString(), 
     user_id: 's', 
-    message: "Reminder: Your complaint 'Wifi Connection' has been Stuck for 7 days.", 
+    message: "Reminder: The complaint 'Wifi Connection' has been Stuck for 7 days.", 
     is_read: true, 
     complaint_id: 104 
   },
@@ -59,7 +59,7 @@ const sampleNotifications: Notification[] = [
 // --- END SAMPLE DATA ---
 
 
-const NotificationPage: React.FC = () => {
+const adminNotificationPage: React.FC = () => {
   // Data states
   const [allNotifications, setAllNotifications] = useState<Notification[]>([]);
   const [filteredNotifications, setFilteredNotifications] = useState<Notification[]>([]);
@@ -244,4 +244,4 @@ const NotificationPage: React.FC = () => {
   );
 };
 
-export default NotificationPage;
+export default adminNotificationPage;

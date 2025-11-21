@@ -20,7 +20,8 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [isVerySmallScreen, setIsVerySmallScreen] = useState(false);
-  const headerHeight = 60;
+  // Synchronized header height
+  const headerHeight = 65; 
   
   // --- Hover State ---
   const [hoveredIcon, setHoveredIcon] = useState<string | null>(null);
@@ -63,7 +64,8 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
           display: 'flex',
           position: 'fixed',
           top: 0,
-          height: 55,
+          // INCREASED HEIGHT
+          height: 65, 
           width: '100%',
           alignItems: 'center',
           padding: '10px 20px',
@@ -89,17 +91,14 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
           }}
         />
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '15px' }}>
-          <div
-            style={{ cursor: 'pointer', color: 'white', fontSize: '10px' }}
-            onClick={() => router.push('/dashboard')}
-          >
-            Student Page
-          </div>
-          <FaBell size={20} style={{ cursor: 'pointer', color: hoveredIcon === 'bell' ? '#ccc' : 'white', }} 
+          
+          {/* REMOVED: Student Page Link */}
+
+          <FaBell size={26} style={{ cursor: 'pointer', color: hoveredIcon === 'bell' ? '#ccc' : 'white', }} 
           onMouseEnter={() => setHoveredIcon('bell')}
           onMouseLeave={() => setHoveredIcon(null)}
           onClick={() => router.push('/adminNotification')} />
-          <FaUserCircle size={20} style={{ cursor: 'pointer', color: hoveredIcon === 'profile' ? '#ccc' : 'white', }} 
+          <FaUserCircle size={26} style={{ cursor: 'pointer', color: hoveredIcon === 'profile' ? '#ccc' : 'white', }} 
           onMouseEnter={() => setHoveredIcon('profile')}
           onMouseLeave={() => setHoveredIcon(null)}
           onClick={() => router.push('/adminProfile')} />
@@ -107,17 +106,19 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
       </header>
 
       {/* --- SIDEBAR CONTAINER --- */}
-      <div style={{ minHeight: 'calc(100vh - 60px)', position: 'relative' }}>
+      <div style={{ minHeight: 'calc(100vh - 65px)', position: 'relative' }}>
         
         {/* --- SIDEBAR --- */}
         {(isSidebarOpen || !isMobile) && (
           <div
             style={{
               position: isVerySmallScreen && isSidebarOpen ? 'fixed' : 'fixed',
-              top: `${headerHeight}px`,
+              // UPDATED TOP MARGIN
+              top: `65px`, 
               left: 0,
               width: isVerySmallScreen && isSidebarOpen ? '100%' : '250px',
-              height: isVerySmallScreen && isSidebarOpen ? 'calc(100vh - 60px)' : `calc(100vh - ${headerHeight}px)`,
+              // UPDATED HEIGHT CALCULATION
+              height: isVerySmallScreen && isSidebarOpen ? 'calc(100vh - 65px)' : `calc(100vh - 65px)`,
               backgroundColor: '#fff',
               color: '#000',
               paddingTop: '10px',
@@ -216,11 +217,13 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
           style={{
             padding: '20px',
             marginLeft: (isSidebarOpen || !isMobile) ? '250px' : '0',
-            marginTop: 60,
+            // UPDATED MARGIN TOP
+            marginTop: 65,
             transition: 'margin-left 0.3s ease',
             display: 'flex',
             flexDirection: 'column',
-            height: 'calc(100vh - 60px)',
+            // UPDATED HEIGHT CALCULATION
+            height: 'calc(100vh - 65px)',
             boxSizing: 'border-box',
             flex: 1 
           }}

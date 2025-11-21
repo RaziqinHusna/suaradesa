@@ -17,11 +17,11 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
   const router = useRouter();
   const pathname = usePathname();
   
-  // --- Layout State (Copied from NotificationPage) ---
+  // --- Layout State ---
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [isVerySmallScreen, setIsVerySmallScreen] = useState(false);
-  const headerHeight = 60;
+  const headerHeight = 65;
   
   // --- Hover/UI State ---
   const [hoveredIcon, setHoveredIcon] = useState<string | null>(null);
@@ -41,7 +41,7 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
         setIsMobile(false);
       }
       setIsVerySmallScreen(width < 480);
-      // Ensure sidebar is closed when switching from mobile to desktop sizes
+      
       if (width >= 768) {
           setSidebarOpen(true);
       } else {
@@ -56,14 +56,14 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
 
   return (
     <>
-      {/* --- HEADER (Exact copy of NotificationPage) --- */}
+      {/* --- HEADER --- */}
       <header
         style={{
           backgroundColor: '#491d74',
           display: 'flex',
           position: 'fixed',
           top: 0,
-          height: 55,
+          height: 65,
           width: '100%',
           alignItems: 'center',
           padding: '10px 20px',
@@ -91,21 +91,16 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
         />
         
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '15px' }}>
-          <div
-            style={{ cursor: 'pointer', color: 'white', fontSize: '10px' }}
-            onClick={() => router.push('/adminDashboard')}
-          >
-            Admin Page
-          </div>
+          {/* REMOVED: Admin Page Link */}
           <FaBell 
-            size={20} 
+            size={26} 
             style={{ cursor: 'pointer', color: hoveredIcon === 'bell' ? '#ccc' : 'white' }} 
             onMouseEnter={() => setHoveredIcon('bell')}
             onMouseLeave={() => setHoveredIcon(null)}
             onClick={() => router.push('/notification')} 
           />
           <FaUserCircle 
-            size={20} 
+            size={26} 
             style={{ cursor: 'pointer', color: hoveredIcon === 'profile' ? '#ccc' : 'white' }} 
             onMouseEnter={() => setHoveredIcon('profile')}
             onMouseLeave={() => setHoveredIcon(null)}
@@ -115,18 +110,17 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
       </header>
 
       {/* --- CONTAINER --- */}
-      {/* Note: Removed 'display:flex' from this wrapper to prevent mobile overflow */}
-      <div style={{ minHeight: 'calc(100vh - 60px)', position: 'relative' }}>
+      <div style={{ minHeight: 'calc(100vh - 65px)', position: 'relative' }}>
         
         {/* --- SIDEBAR --- */}
         {(isSidebarOpen || !isMobile) && (
           <div
             style={{
               position: isVerySmallScreen && isSidebarOpen ? 'fixed' : 'fixed',
-              top: `${headerHeight}px`,
+              top: `65px`, 
               left: 0,
               width: isVerySmallScreen && isSidebarOpen ? '100%' : '250px',
-              height: isVerySmallScreen && isSidebarOpen ? 'calc(100vh - 60px)' : `calc(100vh - ${headerHeight}px)`,
+              height: isVerySmallScreen && isSidebarOpen ? 'calc(100vh - 65px)' : `calc(100vh - 65px)`,
               backgroundColor: '#fff',
               color: '#000',
               paddingTop: '10px',
@@ -142,7 +136,6 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
                   { path: '/dashboard', icon: FaTachometerAlt, label: 'Dashboard' },
                   { path: '/create', icon: FaPlus, label: 'Create Complaint' },
                   { path: '/track', icon: FaClipboardList, label: 'Track Complaint' },
-                  { path: '/history', icon: FaHistory, label: 'Complaint History' }
                 ].map((item) => (
                   <li
                     key={item.label}
@@ -199,11 +192,11 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
           style={{
             padding: '20px',
             marginLeft: (isSidebarOpen || !isMobile) ? '250px' : '0',
-            marginTop: 60, // Space for the fixed header
+            marginTop: 65, // Space for the fixed header
             transition: 'margin-left 0.3s ease',
             display: 'flex',
             flexDirection: 'column',
-            height: 'calc(100vh - 60px)',
+            height: 'calc(100vh - 65px)',
             boxSizing: 'border-box',
           }}
         >

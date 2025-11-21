@@ -25,6 +25,7 @@ import { styled } from '@mui/material/styles';
 import { grey } from '@mui/material/colors';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend, Sector } from 'recharts';
 import { supabase } from '../../lib/supabaseClient';
+import AdminLayout from '@/components/adminLayout';
 
 const Item = styled(Paper)(({ theme }) => ({
   backgroundColor: '#fff',
@@ -56,15 +57,17 @@ interface Complaint {
 
 // --- CATEGORY COLORS ---
 const CATEGORY_COLORS: { [key: string]: string } = {
-    'Plumbing': '#491D74',   // Brand Purple
-    'Electrical': '#FBDD50', // Brand Yellow
-    'Furniture': '#6A359C',  // Lighter Purple
-    'Locksmith': '#FBC02D',  // Darker Yellow
-    'Network': '#2E124B',    // Dark Deep Purple
-    'Appliance': '#424242',  // Dark Grey
-    'General': '#9E9E9E',    // Medium Grey
-    'Pest': '#E0E0E0',       // Light Grey
-    'Other': '#000000'       // Black
+    'Plumbing': '#491D74',   
+    'Electrical': '#FBDD50', 
+    'Furniture': '#6A2C91',  
+    'Locksmith': '#FBC02D',  
+    'Network': '#320B54',    
+    'Appliance': '#FFF176',  
+    'General': '#8E44AD',    
+    'Pest': '#F9A825',       
+    'Civil': '#A855F7',      
+    'Landscape': '#84CC16',  
+    'Other': '#9E9E9E'       
 };
 
 // --- TIME PERIOD OPTIONS ---
@@ -130,9 +133,9 @@ const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, per
 
   if (percent * 100 < 5) return null;
 
-  const isLight = ['Electrical', 'Locksmith', 'General', 'Pest'].includes(name);
+  const isLight = ['Electrical', 'Locksmith', 'Appliance', 'Pest', 'Landscape'].includes(name);
   return (
-    <text x={x} y={y} fill={isLight ? "#000" : "#fff"} textAnchor={x > cx ? 'start' : 'end'} dominantBaseline="central" style={{ fontSize: '12px', fontWeight: 'bold' }}>
+    <text x={x} y={y} fill={isLight ? "black" : "white"} textAnchor={x > cx ? 'start' : 'end'} dominantBaseline="central" style={{ fontSize: '12px', fontWeight: 'bold' }}>
       {`${(percent * 100).toFixed(0)}%`}
     </text>
   );
@@ -225,6 +228,7 @@ const AdminDashboardPage: React.FC = () => {
     const initialData: { [key: string]: number } = {
         'Plumbing': 0, 'Electrical': 0, 'Furniture': 0, 'Locksmith': 0, 
         'Network': 0, 'Appliance': 0, 'General': 0, 'Pest': 0,
+        'Civil': 0, 'Landscape': 0 
     };
     filteredComplaints.forEach(c => {
         const category = c.complaint_category || 'Other'; 
@@ -283,183 +287,18 @@ const AdminDashboardPage: React.FC = () => {
 
 
   return (
-    <>
-      {/* Header */}
-      <header
-        style={{
-          backgroundColor: VAR_PURPLE,
-                display: 'flex',
-                position: 'fixed',
-                top: 0,
-                height: 55,
-                width: '100%',
-                alignItems: 'center',
-                padding: '10px 20px',
-                zIndex: 1000,
-        }}
-        className="w-full"
-      >
-        {isMobile && (
-          <div style={{ cursor: 'pointer', marginRight: '10px' }} onClick={toggleSidebar}>
-            <FaBars size={20} style={{color: hoveredIcon === 'sidebar' ? '#ccc' : VAR_WHITE, }} 
-            onMouseEnter={() => setHoveredIcon('sidebar')}
-            onMouseLeave={() => setHoveredIcon(null)}
-          /> 
-          </div>
-        )}
-        <img
-          src="/logobw.png"
-          alt="Logo"
-          className="h-8 w-auto"
-          style={{ cursor: 'pointer'}}
-          onClick={() => {
-            if (isMobile) toggleSidebar();
-            }}
-          />
-          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '15px' }}>
-            <div
-              style={{ cursor: 'pointer', color: VAR_WHITE, fontSize: '10px' }}
-              onClick={() => router.push('/dashboard')}
-            >
-              Student Page
-            </div>
-            <FaBell size={20} style={{ cursor: 'pointer', color: hoveredIcon === 'bell' ? '#ccc' : VAR_WHITE, }} 
-              onMouseEnter={() => setHoveredIcon('bell')}
-              onMouseLeave={() => setHoveredIcon(null)}
-              onClick={() => router.push('/adminNotification')} />
-            <FaUserCircle size={20} style={{ cursor: 'pointer', color: hoveredIcon === 'profile' ? '#ccc' : VAR_WHITE, }} 
-              onMouseEnter={() => setHoveredIcon('profile')}
-              onMouseLeave={() => setHoveredIcon(null)}
-              onClick={() => router.push('/adminProfile')} />
-          </div>
-      </header>
-
-      {/* Sidebar Container */}
-      <div style={{ minHeight: 'calc(100vh - 60px)', position: 'relative' }}>
-        {(isSidebarOpen || !isMobile) && (
-          <div
-            style={{
-              position: isVerySmallScreen && isSidebarOpen ? 'fixed' : 'fixed', 
-              top: `${headerHeight}px`,
-              left: 0,
-              width: isVerySmallScreen && isSidebarOpen ? '100%' : '250px',
-              height: isVerySmallScreen && isSidebarOpen ? 'calc(100vh - 60px)' : `calc(100vh - ${headerHeight}px)`,
-              backgroundColor: VAR_WHITE,
-              color: VAR_BLACK,
-              paddingTop: '10px',
-              boxShadow: '2px 0 5px rgba(0,0,0,0.1)',
-              overflowY: 'auto',
-              zIndex: 1000,
-            }}
-          >
-            {/* Sidebar content */}
-            <div style={{ paddingBottom: '50px' }}> 
-                <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                      <li
-                        style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                          backgroundColor: pathname === '/adminDashboard'
-                                ? VAR_PURPLE 
-                                : hoveredMenuItem === 'Dashboard'
-                                  ? '#e0e0e0' 
-                                  : 'transparent',   
-                          color: pathname === '/adminDashboard' ? VAR_WHITE : VAR_BLACK, 
-                          fontWeight: 700
-                        }}
-                        onMouseEnter={() => setHoveredMenuItem('Dashboard')}
-                        onMouseLeave={() => setHoveredMenuItem(null)}
-                        onClick={() => router.push('/adminDashboard')}
-                      >
-                        <FaTachometerAlt size={20} style={{ marginRight: '10px' }} /> Dashboard
-                      </li>
-                      <li
-                        style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                            backgroundColor: pathname === '/complaintManagement'
-                                  ? VAR_PURPLE 
-                                  : hoveredMenuItem === 'Complaint Management'
-                                    ? '#e0e0e0' 
-                                    : 'transparent',   
-                            color: pathname === '/complaintManagement' ? VAR_WHITE : VAR_BLACK,                 
-                            fontWeight: 700
-                         }}
-                         onMouseEnter={() => setHoveredMenuItem('Complaint Management')}
-                        onMouseLeave={() => setHoveredMenuItem(null)}
-                        onClick={() => router.push('/complaintManagement')}
-                      >
-                        <FaClipboardList size={20} style={{ marginRight: '10px' }} /> Complaint Management
-                      </li>
-                      <li
-                        style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                          backgroundColor: pathname === '/technicianManagement'
-                                ? VAR_PURPLE 
-                                : hoveredMenuItem === 'Technician Management'
-                                  ? '#e0e0e0' 
-                                  : 'transparent',   
-                                color: pathname === '/technicianManagement' ? VAR_WHITE : VAR_BLACK,                 
-                                fontWeight: 700
-                         }}
-                         onMouseEnter={() => setHoveredMenuItem('Technician Management')}
-                        onMouseLeave={() => setHoveredMenuItem(null)}
-                        onClick={() => router.push('/technicianManagement')}
-                      >
-                        <FaHistory size={20} style={{ marginRight: '10px' }} /> Technician Management
-                      </li>
-                  </ul>
-                  </div>
-                  <div
-                    style={{
-                      position: 'absolute',
-                      bottom: '10px',
-                      left: 0,
-                      width: '250px',
-                      padding: '2px',
-                    }}
-                  >
-                    <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                      <li
-                        style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                          backgroundColor: pathname === '/adminSetting'
-                                ? VAR_PURPLE
-                                : hoveredMenuItem === 'Setting'
-                                  ? '#e0e0e0' 
-                                  : 'transparent',   
-                                color: pathname === '/adminSetting' ? VAR_WHITE : VAR_BLACK,                 
-                                fontWeight: 700
-                               }}
-                        onMouseEnter={() => setHoveredMenuItem('Setting')}
-                        onMouseLeave={() => setHoveredMenuItem(null)}
-                        onClick={() => router.push('/adminSetting')}
-                      >
-                        <FaCogs size={20} style={{ marginRight: '10px' }} /> Setting
-                      </li>
-                      <li
-                        style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center', color: '#D20000',
-                          backgroundColor: hoveredMenuItem === 'Logout' ? '#e0e0e0' : 'transparent',
-                          fontWeight: 700
-                        }}
-                        onMouseEnter={() => setHoveredMenuItem('Logout')}
-                        onMouseLeave={() => setHoveredMenuItem(null)}
-                        onClick={() => router.push('/')}
-                      >
-                        <FaSignOutAlt size={20} style={{ marginRight: '10px' }} /> Logout
-                      </li>
-                    </ul>
-                  </div>
-              </div>
-          )}
-
+    <AdminLayout>
           {/* --- MAIN DASHBOARD AREA --- */}
           <Box
-            sx={{
-              padding: '20px',
-              marginLeft: (isSidebarOpen || !isMobile) ? '250px' : '0',
-              transition: 'margin-left 0.3s ease',
-              minHeight: 'calc(100vh - 55px)',
-              height: { xs: 'auto', md: 'calc(100vh - 55px)' }, 
-              overflow: { xs: 'auto', md: 'hidden' }, 
-              backgroundColor: VAR_WHITE, 
-              pt: '75px', 
-            }}
-          >
+                      sx={{
+                        display: 'flex', 
+                        flexDirection: 'column', 
+                        height: '100%', 
+                        width: '100%',
+                        maxWidth: '100%',
+                        mt: 0.75, // Spacing consistency with TrackPage
+                      }}
+                      >
               {/* --- HEADER ROW --- */}
               <Box sx={{ 
                 display: 'flex', 
@@ -532,12 +371,13 @@ const AdminDashboardPage: React.FC = () => {
 
               {/* --- MAIN GRID LAYOUT --- */}
               <Grid container spacing={2} sx={{ 
-                height: { xs: 'auto', md: 'calc(100% - 50px)' }, // Fixed height on desktop
-                overflow: 'hidden' 
+                // Mobile: Auto height to allow stacking. Desktop: Fill remaining space.
+                height: { xs: 'auto', md: 'calc(100% - 50px)' },
+                overflow: { xs: 'visible', md: 'hidden' }
               }}>
 
                 {/* === LEFT COLUMN (50%) === */}
-                <Grid size={{ xs: 12, md: 6 }} sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+                <Grid size={{ xs: 12, md: 6 }} sx={{ height: { xs: 'auto', md: '100%' }, display: 'flex', flexDirection: 'column' }}>
                    <Stack spacing={2} sx={{ height: '100%' }}>
 
                       {/* 1. KPI CARDS (Nested Grid) */}
@@ -575,7 +415,7 @@ const AdminDashboardPage: React.FC = () => {
                                     <Box 
                                       onClick={() => handleIconClick(kpi.key)}
                                       sx={{
-                                        width: '32px', 
+                                        width: '32px',
                                         height: '32px',
                                         borderRadius: '50%',
                                         bgcolor: VAR_YELLOW, 
@@ -601,11 +441,12 @@ const AdminDashboardPage: React.FC = () => {
                       {/* 2. PIE CHART (Category) */}
                       <Card sx={{ 
                         borderRadius: '25px', 
-                        height: '340px', 
+                        // On mobile, set a fixed height. On desktop, fill remaining space (flex: 1)
+                        height: { xs: '340px', md: 'auto' }, 
+                        flex: { md: 1 },
                         background: VAR_WHITE, 
                         boxShadow: '0 4px 4px rgba(0, 0, 0, 0.05)',
                         border: `1px solid ${grey[300]}`, 
-                        flex: 1 
                       }}>
                           <Box sx={{ px: 3, pt: 3, pb: 0 }}>
                               <h2 style={{ margin: 0 }}>By Category</h2>
@@ -645,10 +486,11 @@ const AdminDashboardPage: React.FC = () => {
 
 
                 {/* === RIGHT COLUMN (50%) - HIGH POPULARITY === */}
-                <Grid key="right-col" size={{ xs: 12, md: 6 }} sx={{ height: '100%' }}>
+                <Grid key="right-col" size={{ xs: 12, md: 6 }} sx={{ height: { xs: 'auto', md: '100%' } }}>
                     <Card sx={{ 
                       borderRadius: '25px', 
-                      height: '100%', 
+                      // Mobile: Fixed reasonable height. Desktop: 100% to match left column.
+                      height: { xs: '600px', md: '100%' }, 
                       background: VAR_WHITE, 
                       boxShadow: '0 4px 4px rgba(0, 0, 0, 0.05)',
                       border: `1px solid ${grey[300]}`, 
@@ -658,7 +500,6 @@ const AdminDashboardPage: React.FC = () => {
                         <Box sx={{ px: 3, pt: 3, pb: 0 }}>
                             <h2 style={{ margin: 0 }}>High Popularity</h2>
                         </Box>
-                        {/* Internal scrolling for desktop */}
                         <CardContent sx={{ pt: 2, overflowY: 'auto', flex: 1 }}> 
                              {isDataLoading ? (
                                 <Box sx={{ display: 'flex', justifyContent: 'center', pt: 5 }}>
@@ -745,8 +586,7 @@ const AdminDashboardPage: React.FC = () => {
               </Grid>
 
           </Box>
-      </div>
-    </>
+    </AdminLayout>
   );
 };
 

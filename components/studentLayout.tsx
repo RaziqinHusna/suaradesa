@@ -5,9 +5,9 @@ import { useRouter, usePathname } from 'next/navigation';
 import React, { useState, useEffect, ReactNode } from 'react';
 import { 
   FaBars, FaUserCircle, FaBell, FaSignOutAlt, FaTachometerAlt, 
-  FaPlus, FaHistory, FaClipboardList, FaCogs 
+  FaPlus, FaClipboardList 
 } from 'react-icons/fa';
-import { supabase } from '../lib/supabaseClient'; 
+// Removed FaCogs from import since Settings is gone
 
 interface StudentLayoutProps {
   children: ReactNode;
@@ -21,7 +21,6 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [isVerySmallScreen, setIsVerySmallScreen] = useState(false);
-  const headerHeight = 65;
   
   // --- Hover/UI State ---
   const [hoveredIcon, setHoveredIcon] = useState<string | null>(null);
@@ -91,7 +90,6 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
         />
         
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '15px' }}>
-          {/* REMOVED: Admin Page Link */}
           <FaBell 
             size={26} 
             style={{ cursor: 'pointer', color: hoveredIcon === 'bell' ? '#ccc' : 'white' }} 
@@ -152,36 +150,6 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
                     <item.icon size={20} style={{ marginRight: '10px' }} /> {item.label}
                   </li>
                 ))}
-              </ul>
-            </div>
-
-            {/* Bottom Menu */}
-            <div style={{ position: 'absolute', bottom: '10px', left: 0, width: '250px', padding: '0 15px' }}>
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                <li
-                  style={{ 
-                    padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                    backgroundColor: pathname === '/settings' ? '#491d74' : hoveredMenuItem === 'Setting' ? '#e0e0e0' : 'transparent',   
-                    color: pathname === '/settings' ? 'white' : 'black',                 
-                    fontWeight: pathname === '/settings' ? 'bold' : 'normal',
-                  }}
-                  onMouseEnter={() => setHoveredMenuItem('Setting')}
-                  onMouseLeave={() => setHoveredMenuItem(null)}
-                  onClick={() => router.push('/settings')}
-                >
-                  <FaCogs size={20} style={{ marginRight: '10px' }} /> Setting
-                </li>
-                <li
-                  style={{ 
-                    padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center', color: 'red',
-                    backgroundColor: hoveredMenuItem === 'Logout' ? '#e0e0e0' : 'transparent',   
-                  }}
-                  onMouseEnter={() => setHoveredMenuItem('Logout')}
-                  onMouseLeave={() => setHoveredMenuItem(null)}
-                  onClick={() => router.push('/')}
-                >
-                  <FaSignOutAlt size={20} style={{ marginRight: '10px' }} /> Logout
-                </li>
               </ul>
             </div>
           </div>

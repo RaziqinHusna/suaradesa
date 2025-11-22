@@ -251,7 +251,7 @@ export default function SignIn() {
 //     <>
 //       {/* Header */}
 //       <header className="w-full p-4 bg-[#491d74] flex items-center">
-//         <img src="/logobw.png" alt="Logo" className="h-8 w-auto" />
+//         <img src="/logobw.png" alt="Logo" className="h-8 w-A" />
 //       </header>
 
 //       {/* Main Container */}

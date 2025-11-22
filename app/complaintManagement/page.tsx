@@ -14,19 +14,16 @@ import {
   ToggleButtonGroup,
   DialogTitle,
   InputAdornment,
-  Chip,
   MenuItem, 
   Stack,
   IconButton,
-  Card, 
-  CardContent, 
-  Grid, 
   CircularProgress,
   Paper,
-  Typography 
+  Typography,
+  Tooltip,
+  Divider
 } from '@mui/material'; 
 import { styled } from '@mui/material/styles'; 
-import { grey } from '@mui/material/colors'; 
 import { DataGrid, GridRenderCellParams, GridColDef, GridSortModel } from '@mui/x-data-grid';
 import { supabase } from '../../lib/supabaseClient';
 import moment from 'moment';
@@ -79,7 +76,7 @@ interface Student {
 // --- FILTER OPTIONS ---
 const periodOptions = [
   { value: 'all', label: 'All Time' },
-  { value: '24hours', label: 'Recent 24 Hours' },
+  { value: '24hours', label: '24 Hours' },
   { value: 'thisWeek', label: 'This Week' },
   { value: 'thisMonth', label: 'This Month' },
   { value: 'thisYear', label: 'This Year' },
@@ -110,14 +107,16 @@ const statusOptions = [
 
 const dialogStatusOptions = statusOptions.filter(opt => opt.value !== 'all');
 
-
 const ComplaintManagementPage: React.FC = () => {
   const router = useRouter(); 
   const searchParams = useSearchParams();
+  
+  // --- STATE FOR RESPONSIVENESS ---
   const [isMobile, setIsMobile] = useState(false);
+  const [isTablet, setIsTablet] = useState(false);
+  const [showResetText, setShowResetText] = useState(true); 
   
   const [filterStatus, setFilterStatus] = useState('all');
-
   const [allComplaints, setAllComplaints] = useState<Complaint[]>([]); 
   const [complaints, setComplaints] = useState<Complaint[]>([]); 
   const [loading, setLoading] = useState(true);
@@ -128,7 +127,6 @@ const ComplaintManagementPage: React.FC = () => {
 
   const [filterPeriod, setFilterPeriod] = useState('all');
   const [filterCategory, setFilterCategory] = useState('all');
-
   const [sortModel, setSortModel] = useState<GridSortModel>([]);
 
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -139,8 +137,6 @@ const ComplaintManagementPage: React.FC = () => {
   // --- State for Complaint Details Dialog ---
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(null);
-
-  // --- NEW STATE FOR DIALOG ---
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [studentInfo, setStudentInfo] = useState<Student | null>(null);
   const [technicians, setTechnicians] = useState<Technician[]>([]);
@@ -180,18 +176,15 @@ const ComplaintManagementPage: React.FC = () => {
     }
   }, []);
 
-
   // --- Handlers for Complaint Details Dialog ---
   const handleOpenDialog = async (complaint: Complaint) => {
     setDetailsLoading(true);
     setSelectedComplaint(complaint);
 
-    // Set initial state for controls
     setSelectedStatus(complaint.complaint_status);
     setSelectedTech(complaint.technician_id || '');
     setStuckReason(complaint.complaint_reason_stuck || '');
 
-    // Fetch student info using user_matric
     if (complaint.user_id) {
       const { data, error } = await supabase
         .from('user')
@@ -219,7 +212,6 @@ const ComplaintManagementPage: React.FC = () => {
     setStudentInfo(null); 
   };
 
-  // --- NEW HANDLER: Update Complaint ---
   const handleUpdateComplaint = async () => {
     if (!selectedComplaint) return;
 
@@ -238,7 +230,6 @@ const ComplaintManagementPage: React.FC = () => {
     if (error) {
       console.error('Error updating complaint:', error);
     } else {
-      // Success
       await fetchComplaints(); 
       handleCloseDialog();
     }
@@ -264,7 +255,6 @@ const ComplaintManagementPage: React.FC = () => {
     handleCloseFilter();
   };
 
-  // --- RESET HANDLER ---
   const handleResetFilters = () => {
     setSearchTerm('');
     setFilterPeriod('all');
@@ -289,22 +279,85 @@ const ComplaintManagementPage: React.FC = () => {
     }
   }, [searchParams]);
 
-  // --- Data Fetching Effect ---
+  // --- STYLES ---
+
+  // 1. Circular + Purple (For Filter Toolbar inputs only)
+  const purpleInputSx = {
+    '& .MuiOutlinedInput-root': {
+      borderRadius: '50px', 
+      '&.Mui-focused fieldset': {
+        borderColor: '#491d74 !important', 
+      },
+    },
+    '& .MuiInputLabel-root.Mui-focused': {
+      color: '#491d74 !important', 
+    }
+  };
+
+  // 2. Dialog Inputs (Purple Focus)
+  const dialogInputSx = {
+    '& .MuiOutlinedInput-root': {
+      '&:hover fieldset': {
+        borderColor: '#491d74 !important', // Purple on hover
+      },
+      '&.Mui-focused fieldset': {
+        borderColor: '#491d74 !important', // Purple on focus
+      },
+    },
+    '& .MuiInputLabel-root.Mui-focused': {
+      color: '#491d74 !important', // Purple label
+    }
+  };
+
+  // 3. Menu Items (Gray Selected)
+  const grayMenuItemSx = {
+    '&.Mui-selected': {
+      backgroundColor: 'rgba(0, 0, 0, 0.08) !important', // Gray background for selected
+      color: 'black',
+      '&:hover': {
+        backgroundColor: 'rgba(0, 0, 0, 0.12) !important', // Darker gray on hover
+      },
+    },
+  };
+
+  // --- RESIZE LOGIC ---
   useEffect(() => {
-        const handleResize = () => {
-          const width = window.innerWidth;
-            if (width < 768) {
-              setIsMobile(true);
-            } else {
-              setIsMobile(false);
-            }
-        };
+    const handleResize = () => {
+      const width = window.innerWidth;
+      
+      // Safety: Prevent horizontal scroll on body
+      document.body.style.overflowX = 'hidden';
+
+      if (width < 768) {
+          setIsMobile(true);
+          setIsTablet(false);
+          setShowResetText(false);
+      } 
+      else if (width >= 768 && width < 1100) { 
+          setIsMobile(false);
+          setIsTablet(true);
+          setShowResetText(false);
+      } 
+      else {
+          setIsMobile(false);
+          setIsTablet(false);
+          // Responsive Reset Button Logic for Desktop
+          if (width < 1450) {
+            setShowResetText(false); 
+          } else {
+            setShowResetText(true);
+          }
+      }
+    };
 
     fetchComplaints();
     fetchTechnicians(); 
     handleResize();
     window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      document.body.style.overflowX = 'auto';
+    };
   }, [fetchComplaints, fetchTechnicians]); 
 
   // --- Filtering Effect ---
@@ -364,140 +417,170 @@ const ComplaintManagementPage: React.FC = () => {
   const technicianMap = new Map(technicians.map(tech => [String(tech.id), tech.tech_name]));
 
 
-  // --- Columns Definition ---
-  const columns: GridColDef[] = isMobile ? [
-  { 
-    field: 'id', 
-    headerName: 'ID', 
-    flex: 0.5, 
-    minWidth: 50 
-  },
-  {
-    field: 'complaint_title',
-    headerName: 'Title',
-    flex: 2, 
-    minWidth: 100, 
-  },
-  {
-    field: 'actions',
-    headerName: 'Action', // Renamed to Action
-    flex: 1, 
-    sortable: false,
-    filterable: false,
-    minWidth: 100, // Increased minWidth
-    renderCell: (params: GridRenderCellParams) => (
-      // MOBILE: Icon + "Edit" text (Transparent)
-      <Button
-        size="small"
-        sx={{
-          minWidth: 'auto',
-          padding: '6px 10px',
-          textTransform: 'none',
-          color: 'text.secondary',
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 1,
-          '&:hover': {
-              backgroundColor: 'rgba(0, 0, 0, 0.05)',
-          }
-        }}
-        onClick={() => handleOpenDialog(params.row as Complaint)}
-        aria-label="edit details"
-      >
-        <FaEdit size={16} color="#000000" />
-        <Typography variant="body2" sx={{ color: 'black', fontWeight: 400 }}>
-            Edit
-        </Typography>
-      </Button>
-    )
-  }
-] : [
-  // Full columns
-  { field: 'id', headerName: 'ID', flex: 0.5, minWidth: 80 },
-  { 
-    field: 'created_at', 
-    headerName: 'Submitted', 
-    flex: 1, 
-    minWidth: 120,
-    renderCell: (params: GridRenderCellParams) => moment(params.row.created_at).format('YYYY-MM-DD HH:mm'),
-  },
-  { field: 'complaint_title', headerName: 'Title', flex: 2, minWidth: 120 },
-  { field: 'complaint_category', headerName: 'Category', flex: 1, minWidth: 100 },
-  
-  { 
-    field: 'complaint_status', 
-    headerName: 'Status', 
-    flex: 1, 
-    minWidth: 140, 
-    renderCell: (params: GridRenderCellParams) => (
-      <StatusChip status={params.value as string} /> 
-    ),
-  },
-  
-  { field: 'complaint_location', headerName: 'Location', flex: 1, minWidth: 90 },
-  
-  { 
-    field: 'technician_id', 
-    headerName: 'Technician', 
-    flex: 1, 
-    minWidth: 120,
-    renderCell: (params: GridRenderCellParams) => {
-      if (!params.value) return 'Not Assigned';
-      return technicianMap.get(String(params.value)) || 'Invalid ID';
-    }
-  },
-  
-  {
-    field: 'actions',
-    headerName: 'Action', // Renamed to Action
-    flex: 0.8,
-    minWidth: 100, // Increased width for text
-    sortable: false,
-    filterable: false,
-    renderCell: (params: GridRenderCellParams) => (
-      // DESKTOP: Icon + "Edit" text (Transparent)
-      <Button
-        size="small"
-        sx={{
-          minWidth: 'auto',
-          padding: '6px 10px',
-          textTransform: 'none',
-          color: 'text.secondary',
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 1,
-          '&:hover': {
-              backgroundColor: 'rgba(0, 0, 0, 0.05)',
-          }
-        }}
-        onClick={() => handleOpenDialog(params.row as Complaint)}
-        aria-label="edit details"
-      >
-        <FaEdit size={16} color="#000000" />
-        <Typography variant="body2" sx={{ color: 'black', fontWeight: 400 }}>
-            Edit
-        </Typography>
-      </Button>
-    )
-  }
-];
+  // --- COLUMNS DEFINITION ---
+  let columns: GridColDef[] = [];
 
-  // Standardized styles for all dropdowns (desktop filters)
-  const filterInputSx = {
-    '& .MuiOutlinedInput-root': {
-      borderRadius: '50px', 
+  // 1. MOBILE COLUMNS (<768px)
+  const mobileColumns: GridColDef[] = [
+    { 
+      field: 'id', 
+      headerName: 'ID', 
+      flex: 0.5, 
+      minWidth: 50,
+      headerClassName: 'bold-header'
+    },
+    { 
+      field: 'complaint_title', 
+      headerName: 'Title', 
+      flex: 2, 
+      minWidth: 100,
+      headerClassName: 'bold-header'
+    },
+    {
+      field: 'actions',
+      headerName: 'Action',
+      flex: 1, 
+      sortable: false,
+      filterable: false,
+      minWidth: 100,
+      headerClassName: 'bold-header',
+      renderCell: (params: GridRenderCellParams) => (
+        <Button
+          size="small"
+          sx={{
+            minWidth: 'auto',
+            padding: '6px 10px',
+            textTransform: 'none',
+            color: 'text.secondary',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 1,
+            '&:hover': { backgroundColor: 'rgba(0, 0, 0, 0.05)' }
+          }}
+          onClick={() => handleOpenDialog(params.row as Complaint)}
+        >
+          <FaEdit size={16} color="#000000" />
+          <Typography variant="body2" sx={{ color: 'black', fontWeight: 400 }}>Edit</Typography>
+        </Button>
+      )
     }
-  };
-  
-  const filterMenuItemSx = {
-    // Standard style
-  };
+  ];
+
+  // 2. TABLET COLUMNS (768px - 1100px)
+  const tabletColumns: GridColDef[] = [
+    { field: 'id', headerName: 'ID', flex: 0.5, minWidth: 50 },
+    { field: 'complaint_title', headerName: 'Title', flex: 2, minWidth: 140 },
+    { field: 'complaint_category', headerName: 'Category', flex: 1, minWidth: 100 },
+    { 
+      field: 'complaint_status', 
+      headerName: 'Status', 
+      flex: 1, 
+      minWidth: 130, 
+      renderCell: (params: GridRenderCellParams) => (
+        <StatusChip status={params.value as string} /> 
+      ),
+    },
+    {
+      field: 'actions',
+      headerName: 'Action',
+      flex: 0.8,
+      minWidth: 110, 
+      sortable: false,
+      filterable: false,
+      renderCell: (params: GridRenderCellParams) => (
+        <Button
+          size="small"
+          sx={{
+            minWidth: 'auto',
+            padding: '6px 10px',
+            textTransform: 'none',
+            color: 'text.secondary',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 1,
+            '&:hover': { backgroundColor: 'rgba(0, 0, 0, 0.05)' }
+          }}
+          onClick={() => handleOpenDialog(params.row as Complaint)}
+        >
+          <FaEdit size={16} color="#000000" />
+          <Typography variant="body2" sx={{ color: 'black', fontWeight: 400, whiteSpace: 'nowrap' }}>Edit</Typography>
+        </Button>
+      )
+    }
+  ];
+
+  // 3. DESKTOP COLUMNS (>1100px)
+  const desktopColumns: GridColDef[] = [
+    { field: 'id', headerName: 'ID', flex: 0.5, minWidth: 80 },
+    { 
+      field: 'created_at', 
+      headerName: 'Submitted', 
+      flex: 1, 
+      minWidth: 120,
+      renderCell: (params: GridRenderCellParams) => moment(params.row.created_at).format('YYYY-MM-DD HH:mm'),
+    },
+    { field: 'complaint_title', headerName: 'Title', flex: 2, minWidth: 120 },
+    { field: 'complaint_category', headerName: 'Category', flex: 1, minWidth: 100 },
+    { 
+      field: 'complaint_status', 
+      headerName: 'Status', 
+      flex: 1, 
+      minWidth: 140, 
+      renderCell: (params: GridRenderCellParams) => (
+        <StatusChip status={params.value as string} /> 
+      ),
+    },
+    { field: 'complaint_location', headerName: 'Location', flex: 1, minWidth: 90 },
+    { 
+      field: 'technician_id', 
+      headerName: 'Technician', 
+      flex: 1, 
+      minWidth: 120,
+      renderCell: (params: GridRenderCellParams) => {
+        if (!params.value) return 'Not Assigned';
+        return technicianMap.get(String(params.value)) || 'Invalid ID';
+      }
+    },
+    {
+      field: 'actions',
+      headerName: 'Action',
+      flex: 0.8,
+      minWidth: 100,
+      sortable: false,
+      filterable: false,
+      renderCell: (params: GridRenderCellParams) => (
+        <Button
+          size="small"
+          sx={{
+            minWidth: 'auto',
+            padding: '6px 10px',
+            textTransform: 'none',
+            color: 'text.secondary',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 1,
+            '&:hover': { backgroundColor: 'rgba(0, 0, 0, 0.05)' }
+          }}
+          onClick={() => handleOpenDialog(params.row as Complaint)}
+        >
+          <FaEdit size={16} color="#000000" />
+          <Typography variant="body2" sx={{ color: 'black', fontWeight: 400 }}>Edit</Typography>
+        </Button>
+      )
+    }
+  ];
+
+  // ASSIGN COLUMNS BASED ON STATE
+  if (isMobile) {
+    columns = mobileColumns;
+  } else if (isTablet) {
+    columns = tabletColumns;
+  } else {
+    columns = desktopColumns;
+  }
 
   return (
     <AdminLayout>
-      {/* Main Content */}
-        
-          {/* Main Content Box (Flex Column) */}
           <Box
             sx={{
               display: 'flex', 
@@ -505,7 +588,8 @@ const ComplaintManagementPage: React.FC = () => {
               height: '100%', 
               width: '100%',
               maxWidth: '100%',
-              mt: 0.75, // Spacing consistency with TrackPage
+              mt: 0.75, 
+              overflowX: 'hidden' 
             }}
           >
             {/* Header/Toggle Row */}
@@ -518,7 +602,6 @@ const ComplaintManagementPage: React.FC = () => {
             }}>
               <h1 className="text-left my-0 text-xl font-bold">Complaints</h1>
               
-              {/* --- UPDATED TOGGLE BUTTON GROUP --- */}
               <ToggleButtonGroup
                 value={visibility}
                 exclusive
@@ -595,52 +678,59 @@ const ComplaintManagementPage: React.FC = () => {
               </ToggleButtonGroup>
             </Box>
 
-            {/* Controls Box */}
-            <Box sx={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              mb: 2,
-              mt: 2.75, // Added spacing to match TrackPage
-              gap: 2, 
-              flexWrap: 'wrap' 
-            }}>
-              
-              {/* 1. SEARCH BAR (LEFT MOST) */}
-              {!isMobile && (
-                <TextField
-                    variant="outlined"
-                    size="small"
-                    placeholder="Search..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    InputProps={{
-                      startAdornment: (
-                        <InputAdornment position="start">
-                          <FaSearch size={16} color="grey" />
-                        </InputAdornment>
-                      ),
-                    }}
-                    sx={{ 
-                      ...filterInputSx, 
-                      flexGrow: 1,
-                      minWidth: 300, 
-                    }} 
-                  />
-              )}
+            {/* CONTROLS BOX */}
+            <Box 
+              key={isMobile ? 'mobile-controls' : 'desktop-controls'} 
+              sx={{ display: 'flex', flexDirection: 'column', mt: 2.75, mb: 2, gap: 2, width: '100%' }}
+            >
 
-              {/* 2. FILTERS (NEXT TO SEARCH) */}
-              {!isMobile && (
-                <>
+              {/* DESKTOP CONTROLS (> 1100px) */}
+              {!isMobile && !isTablet && (
+                <Box 
+                  sx={{ 
+                    display: 'flex', 
+                    gap: 1.5, 
+                    alignItems: 'center', 
+                    flexWrap: 'nowrap', 
+                    width: '100%',
+                  }}
+                >
+                  {/* Search Bar - Flex 1 to take available space */}
+                  <TextField
+                      variant="outlined"
+                      size="small"
+                      placeholder="Search..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      InputProps={{
+                        startAdornment: (
+                          <InputAdornment position="start">
+                            <FaSearch size={16} color="grey" />
+                          </InputAdornment>
+                        ),
+                      }}
+                      sx={{ 
+                        ...purpleInputSx, 
+                        flex: 1,
+                        minWidth: '150px', 
+                      }} 
+                    />
+
+                  {/* Filters - Fixed Width */}
                   <TextField
                     select
                     size="small"
                     label="Period" 
                     value={filterPeriod}
                     onChange={(e) => setFilterPeriod(e.target.value)}
-                    sx={{ ...filterInputSx, minWidth: 150 }}
+                    sx={{ 
+                      ...purpleInputSx, 
+                      width: '160px', 
+                      flexShrink: 0      
+                    }} 
                   >
                     {periodOptions.map((option) => (
-                      <MenuItem key={option.value} value={option.value} sx={filterMenuItemSx}>
+                      <MenuItem key={option.value} value={option.value} sx={grayMenuItemSx}>
                         {option.label}
                       </MenuItem>
                     ))}
@@ -651,10 +741,14 @@ const ComplaintManagementPage: React.FC = () => {
                     label="Category" 
                     value={filterCategory}
                     onChange={(e) => setFilterCategory(e.target.value)}
-                    sx={{ ...filterInputSx, minWidth: 150 }}
+                    sx={{ 
+                      ...purpleInputSx, 
+                      width: '160px', 
+                      flexShrink: 0      
+                    }} 
                   >
                     {categoryOptions.map((option) => (
-                      <MenuItem key={option.value} value={option.value} sx={filterMenuItemSx}>
+                      <MenuItem key={option.value} value={option.value} sx={grayMenuItemSx}>
                         {option.label}
                       </MenuItem>
                     ))}
@@ -665,38 +759,76 @@ const ComplaintManagementPage: React.FC = () => {
                     label="Status" 
                     value={filterStatus}
                     onChange={(e) => setFilterStatus(e.target.value)}
-                    sx={{ ...filterInputSx, minWidth: 150 }}
+                    sx={{ 
+                      ...purpleInputSx, 
+                      width: '160px', 
+                      flexShrink: 0      
+                    }} 
                   >
                     {statusOptions.map((option) => (
-                      <MenuItem key={option.value} value={option.value} sx={filterMenuItemSx}>
+                      <MenuItem key={option.value} value={option.value} sx={grayMenuItemSx}>
                         {option.label}
                       </MenuItem>
                     ))}
                   </TextField>
-                  <Button
-                    variant="contained" 
-                    size="small"
-                    onClick={handleResetFilters}
-                    startIcon={<FaUndo />}
-                    sx={{
-                      borderRadius: '50px', 
-                      height: '40px', 
-                      backgroundColor: '#491d74', 
-                      color: '#FFFFFF', 
-                      fontSize: '16px',
-                      textTransform: 'none', 
-                      '&:hover': {
-                        backgroundColor: '#371554' 
-                      }
-                    }}
-                  >
-                    Reset Filter
-                  </Button>
-                </>
+
+                  {/* Responsive Reset Button */}
+                  {showResetText ? (
+                    // Text Button (Large Screens)
+                    <Button
+                      variant="contained" 
+                      size="small"
+                      onClick={handleResetFilters}
+                      startIcon={<FaUndo />}
+                      sx={{
+                        borderRadius: '50px', 
+                        height: '40px', 
+                        backgroundColor: '#491d74', 
+                        color: '#FFFFFF', 
+                        fontSize: '16px',
+                        textTransform: 'none', 
+                        whiteSpace: 'nowrap', 
+                        flexShrink: 0, 
+                        minWidth: 'auto', 
+                        px: 2,
+                        '&:hover': {
+                          backgroundColor: '#371554' 
+                        }
+                      }}
+                    >
+                      Reset Filter
+                    </Button>
+                  ) : (
+                    // Icon Button (Small Desktop)
+                    <Tooltip title="Reset Filter">
+                      <IconButton
+                        onClick={handleResetFilters}
+                        sx={{
+                          borderRadius: '50%', 
+                          height: 40,
+                          width: 40,
+                          flexShrink: 0, 
+                          backgroundColor: '#491d74', 
+                          color: '#FFFFFF', 
+                          '&:hover': {
+                            backgroundColor: '#371554' 
+                          }
+                        }}
+                      >
+                        <FaUndo size={16} />
+                      </IconButton>
+                    </Tooltip>
+                  )}
+                </Box>
               )}
 
-              {isMobile && (
-                <>
+              {/* MOBILE & TABLET CONTROLS (< 1100px) */}
+              {(isMobile || isTablet) && (
+                <Box 
+                  sx={{ 
+                    display: 'flex', gap: 1.5, width: '100%', alignItems: 'center', flexWrap: 'nowrap'
+                  }}
+                >
                   <TextField
                     variant="outlined"
                     size="small"
@@ -711,7 +843,7 @@ const ComplaintManagementPage: React.FC = () => {
                       ),
                     }}
                     sx={{ 
-                      ...filterInputSx, 
+                      ...purpleInputSx, 
                       flexGrow: 1, 
                       width: 'auto', 
                     }} 
@@ -723,6 +855,7 @@ const ComplaintManagementPage: React.FC = () => {
                       borderRadius: '50%',
                       height: 40,
                       width: 40,
+                      flexShrink: 0,
                       color: 'text.secondary'
                     }}
                     aria-label="filter"
@@ -730,29 +863,39 @@ const ComplaintManagementPage: React.FC = () => {
                     <FaFilter size={18} />
                   </IconButton>
 
-                  <IconButton
-                    onClick={handleResetFilters}
-                    sx={{
-                      borderRadius: '50%', 
-                      height: 40,
-                      width: 40,
-                      backgroundColor: '#491d74', 
-                      color: '#FFFFFF', 
-                      '&:hover': {
-                        backgroundColor: '#371554' 
-                      }
-                    }}
-                    aria-label="reset"
-                  >
-                    <FaUndo size={16} />
-                  </IconButton>
-                </>
+                  <Tooltip title="Reset Filter">
+                    <IconButton
+                      onClick={handleResetFilters}
+                      sx={{
+                        borderRadius: '50%', 
+                        height: 40,
+                        width: 40,
+                        flexShrink: 0, 
+                        backgroundColor: '#491d74', 
+                        color: '#FFFFFF', 
+                        '&:hover': {
+                          backgroundColor: '#371554' 
+                        }
+                      }}
+                      aria-label="reset"
+                    >
+                      <FaUndo size={16} />
+                    </IconButton>
+                  </Tooltip>
+                </Box>
               )}
             </Box>
 
-
             {/* DataGrid Container */}
-            <div style={{ flex: 1, width: '100%', minHeight: '300px' }}>
+            <Box 
+              sx={{ 
+                flex: 1, 
+                width: '100%', 
+                minHeight: '300px', 
+                overflowX: 'hidden', 
+                minWidth: 0, 
+              }}
+            >
               <DataGrid
                 key={isMobile ? 'mobile-grid' : 'desktop-grid'} 
                 rows={complaints} 
@@ -770,6 +913,12 @@ const ComplaintManagementPage: React.FC = () => {
                   border: 'none',
                   borderRadius: 0, 
                   backgroundColor: 'var(--color-white)', 
+                  
+                  // Force hide the internal horizontal scrollbar of DataGrid
+                  '& .MuiDataGrid-virtualScroller': {
+                    overflowX: 'hidden',
+                  },
+                  
                   '& .MuiDataGrid-columnHeaders': {
                     backgroundColor: 'var(--color-white)', 
                     borderBottom: '1px solid rgba(224, 224, 224, 1)',
@@ -804,289 +953,232 @@ const ComplaintManagementPage: React.FC = () => {
                   }
                 }}
               />
-            </div>
+            </Box>
           </Box>
 
-      
-
-      {/* --- STATUS BANNER LAYOUT DIALOG --- */}
+      {/* --- COMPLAINT DETAILS DIALOG --- */}
       <Dialog 
         open={isDialogOpen} 
         onClose={handleCloseDialog} 
         fullWidth
-        maxWidth="lg" 
+        maxWidth="sm" 
         scroll="paper"
       >
-        {/* 1. STATUS BANNER HEADER (White Background, Black Text) */}
-        <Box sx={{ 
-          bgcolor: 'white', 
-          color: 'black', 
-          p: 3, 
-          display: 'flex', 
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: 2,
-          }}>
-          <Box>
-            {/* Using h1 which picks up global CSS style (20px, Roboto) */}
-            <h1 style={{ margin: 0, color: 'black' }}>
-              Complaint #{selectedComplaint?.id}
-            </h1>
-            <p style={{ margin: 0, fontSize: '0.875rem', opacity: 0.6 }}>
-              Submitted: {selectedComplaint && moment(selectedComplaint.created_at).format('DD MMM YYYY, HH:mm')}
-            </p>
+        {/* Adjusted padding to '25px' to exactly match TrackPage */}
+        <DialogContent sx={{ padding: '25px', bgcolor: 'white' }}> 
+            
+          {/* Header with Title and Status Button (Exact match of TrackPage structure) */}
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+              <Typography style={{fontSize: '18px'}} fontWeight="bold">
+                Complaint Details
+              </Typography>
+              {selectedComplaint && (
+                <StatusChip status={selectedComplaint.complaint_status} />
+              )}
           </Box>
 
-          <Stack direction="row" spacing={1} alignItems="center">
-            {/* Status Chip */}
-            <Chip 
-              label={selectedComplaint?.complaint_status} 
-              sx={{ 
-                bgcolor: '#f5f5f5', 
-                color: 'black', 
-                fontWeight: 'bold',
-                fontFamily: 'inherit',
-                border: '1px solid #e0e0e0'
-              }} 
-            />
-            {/* Priority Chip (Only if private/admin view) */}
-            {selectedComplaint?.complaint_priority && (
-               <Chip 
-                 label={selectedComplaint.complaint_priority} 
-                 size="small"
-                 sx={{ 
-                   bgcolor: '#fff', 
-                   color: 'black',
-                   border: '1px solid #e0e0e0',
-                   fontFamily: 'inherit'
-                 }} 
-               />
-            )}
-          </Stack>
-        </Box>
-
-        {/* Dialog Content (White Background) */}
-        <DialogContent sx={{ p: 3, bgcolor: 'white' }}> 
           {detailsLoading ? (
             <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '300px' }}>
               <CircularProgress />
             </Box>
           ) : (
-            <Grid container spacing={3}>
-              
-              {/* LEFT COLUMN: Complaint Details (70% Width) */}
-              <Grid item xs={12} md={8}> {/* ADDED ITEM */}
-                <Item>
-                  <Card variant="outlined" sx={{ borderRadius: '12px', height: '100%' }}>
-                    <Box sx={{ px: 2, py: 1.5, }}>
-                        <h2 style={{ margin: 0 }}>
-                        Complaint Details
-                        </h2>
+            // REMOVED <Stack> and added margin="normal" to TextFields below to exactly match page.tsx spacing/positioning.
+            <>
+                {/* COMPLAINT INFO */}
+                <TextField
+                  label="Complaint Title"
+                  fullWidth
+                  margin="normal"
+                  value={selectedComplaint?.complaint_title || ''}
+                  InputProps={{ readOnly: true }}
+                  sx={dialogInputSx} 
+                />
+
+                <TextField
+                    label="Category"
+                    fullWidth
+                    margin="normal"
+                    value={selectedComplaint?.complaint_category || ''}
+                    InputProps={{ readOnly: true }}
+                    sx={dialogInputSx} 
+                />
+                
+                <TextField
+                    label="Location"
+                    fullWidth
+                    margin="normal"
+                    value={selectedComplaint?.complaint_location || ''}
+                    InputProps={{ readOnly: true }}
+                    sx={dialogInputSx} 
+                />
+
+                <TextField
+                    label="Date Submitted"
+                    fullWidth
+                    margin="normal"
+                    value={selectedComplaint ? moment(selectedComplaint.created_at).format('LLL') : ''}
+                    InputProps={{ readOnly: true }}
+                    sx={dialogInputSx} 
+                />
+                
+                <TextField
+                    label={visibility === 'public' ? "Popularity" : "Priority"}
+                    fullWidth
+                    margin="normal"
+                    value={visibility === 'public' ? selectedComplaint?.complaint_upvote : (selectedComplaint?.complaint_priority || 'N/A')}
+                    InputProps={{ readOnly: true }}
+                    sx={dialogInputSx} 
+                />
+
+                <TextField
+                  label="Description"
+                  fullWidth
+                  margin="normal"
+                  multiline
+                  rows={4}
+                  value={selectedComplaint?.complaint_desc || 'No description provided.'}
+                  InputProps={{ readOnly: true }}
+                  sx={dialogInputSx} 
+                />
+
+                {selectedComplaint?.complaint_media_url && (
+                    <Box sx={{ mt: 1 }}>
+                        <Typography variant="caption" display="block" gutterBottom>Attached Media</Typography>
+                        <img
+                            src={selectedComplaint.complaint_media_url}
+                            alt="Complaint Media"
+                            onClick={() => setIsImageZoomed(true)}
+                            style={{ 
+                                maxWidth: '100%', 
+                                maxHeight: '300px', 
+                                borderRadius: '8px', 
+                                border: '1px solid #e0e0e0',
+                                cursor: 'pointer'
+                            }}
+                        />
                     </Box>
-                    <CardContent>
-                      <Stack spacing={2.5}>
-                        <Box>
-                          <p>Title</p>
-                          <p className="text-sm m-0">{selectedComplaint?.complaint_title}</p>
-                        </Box>
-                        
-                        <Grid container spacing={2}>
-                          <Grid item xs={6}> {/* ADDED ITEM */}
-                            <p>Category</p>
-                            <p className="text-sm m-0">{selectedComplaint?.complaint_category}</p>
-                          </Grid>
-                          <Grid item xs={6}> {/* ADDED ITEM */}
-                            <p>Location</p>
-                            <p className="text-sm m-0">{selectedComplaint?.complaint_location}</p>
-                          </Grid>
-                        </Grid>
+                )}
 
-                        {visibility === 'public' ? (
-                          <Box>
-                              <p>Popularity</p>
-                              <p className="text-sm m-0">{selectedComplaint?.complaint_upvote}</p>
-                          </Box>
-                        ) : (
-                          <Box>
-                              <p>Priority</p>
-                              <p className="text-sm m-0">{selectedComplaint?.complaint_priority || 'N/A'}</p>
-                          </Box>
-                        )}
+                <Divider sx={{ my: 2 }} />
 
-                        <Box>
-                          <p>Description</p>
-                          <p className="text-sm m-0 whitespace-pre-wrap text-gray-700 mt-1">
-                            {selectedComplaint?.complaint_desc || 'No description provided.'}
-                          </p>
-                        </Box>
+                {/* ADMIN ACTIONS */}
+                <Typography variant="h6" sx={{ fontWeight: 'bold' }}>Admin Actions</Typography>
+                
+                <TextField
+                    select
+                    fullWidth
+                    margin="normal"
+                    label="Assign Technician"
+                    value={selectedTech}
+                    onChange={(e) => setSelectedTech(e.target.value)}
+                    sx={dialogInputSx} 
+                >
+                    <MenuItem value="" sx={grayMenuItemSx}><em>None (Unassign)</em></MenuItem>
+                    {technicians.map((tech) => (
+                      <MenuItem key={tech.id} value={String(tech.id)} sx={grayMenuItemSx}>{tech.tech_name}</MenuItem>
+                    ))}
+                </TextField>
 
-                        {selectedComplaint?.complaint_media_url && (
-                          <Box>
-                            <p>Attached Media</p>
-                            <Box sx={{ display: 'flex', flexDirection: 'row', gap: 2, mt: 1, overflowX: 'auto', pb: 1 }}>
-                              <img 
-                                src={selectedComplaint.complaint_media_url} 
-                                alt="Complaint Thumbnail" 
-                                onClick={() => setIsImageZoomed(true)}
-                                style={{ 
-                                  height: '100px', 
-                                  width: 'auto', 
-                                  borderRadius: '8px', 
-                                  cursor: 'pointer',
-                                  border: '1px solid #e0e0e0',
-                                  transition: 'transform 0.2s'
-                                }} 
-                                onMouseOver={(e) => (e.currentTarget.style.transform = 'scale(1.05)')}
-                                onMouseOut={(e) => (e.currentTarget.style.transform = 'scale(1)')}
-                              />
-                            </Box>
-                          </Box>
-                        )}
-                      </Stack>
-                    </CardContent>
-                  </Card>
-                </Item>
-              </Grid>
+                <TextField
+                    select
+                    fullWidth
+                    margin="normal"
+                    label="Update Status"
+                    value={selectedStatus}
+                    onChange={(e) => setSelectedStatus(e.target.value)}
+                    sx={dialogInputSx} 
+                >
+                    {dialogStatusOptions.map((option) => (
+                      <MenuItem key={option.value} value={option.value} sx={grayMenuItemSx}>{option.label}</MenuItem>
+                    ))}
+                </TextField>
 
-              {/* RIGHT COLUMN: SIDEBAR (Admin Actions + Student Info) (30% Width) */}
-              <Grid item xs={12} md={4}> {/* ADDED ITEM */}
-                 <Stack spacing={3}>
-                    <Item>
-                      <Card variant="outlined" sx={{ borderRadius: '12px', height: '100%' }}>
-                        <Box sx={{ bgcolor: 'white', px: 2, py: 1, borderRadius: '12px' }}>
-                          <h2 style={{ margin: 0 }}>
-                            Admin Actions
-                          </h2>
-                        </Box>
-                        <CardContent sx={{ pb: '16px !important' }}>
-                          <Grid container spacing={2} alignItems="center">
-                            
-                            <Grid item xs={6}> {/* ADDED ITEM */}
-                              <TextField
-                                select
-                                fullWidth
-                                label="Assign Technician"
-                                value={selectedTech}
-                                onChange={(e) => setSelectedTech(e.target.value)}
-                                size="small"
-                                variant="outlined"
-                                sx={{
-                                  '& .MuiOutlinedInput-root': {
-                                    borderRadius: '50px', 
-                                  },
-                                }}
-                              >
-                                <MenuItem value=""><em>None (Unassign)</em></MenuItem>
-                                {technicians.map((tech) => (
-                                  <MenuItem key={tech.id} value={String(tech.id)}>{tech.tech_name}</MenuItem>
-                                ))}
-                              </TextField>
-                            </Grid>
+                {selectedStatus === 'Stuck' && (
+                  <TextField
+                    fullWidth
+                    margin="normal"
+                    label="Reason for 'Stuck' Status"
+                    value={stuckReason}
+                    onChange={(e) => setStuckReason(e.target.value)}
+                    multiline
+                    rows={2}
+                    placeholder="Why is this case stuck?"
+                    sx={dialogInputSx} 
+                  />
+                )}
 
-                            <Grid item xs={6}> {/* ADDED ITEM */}
-                              <TextField
-                                select
-                                fullWidth
-                                label="Update Status"
-                                value={selectedStatus}
-                                onChange={(e) => setSelectedStatus(e.target.value)}
-                                size="small"
-                                variant="outlined"
-                                sx={{
-                                  '& .MuiOutlinedInput-root': {
-                                    borderRadius: '50px', 
-                                  },
-                                }}
-                              >
-                                {dialogStatusOptions.map((option) => (
-                                  <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
-                                ))}
-                              </TextField>
-                            </Grid>
-                            
-                            {selectedStatus === 'Stuck' && (
-                              <Grid item xs={12}> {/* ADDED ITEM */}
-                                <TextField
-                                  fullWidth
-                                  label="Reason for 'Stuck' Status"
-                                  value={stuckReason}
-                                  onChange={(e) => setStuckReason(e.target.value)}
-                                  size="small"
-                                  multiline
-                                  rows={2}
-                                  placeholder="Why is this case stuck?"
-                                  sx={{
-                                  '& .MuiOutlinedInput-root': {
-                                    borderRadius: '15px', 
-                                  },
-                                }}
-                                />
-                              </Grid>
-                            )}
-                          </Grid>
-                        </CardContent>
-                      </Card>
-                    </Item>
+                <Divider sx={{ my: 2 }} />
 
-                    <Item>
-                      <Card variant="outlined" sx={{ borderRadius: '12px', height: '100%' }}>
-                        <Box sx={{ px: 2, py: 1.5, bgcolor: '#ffffff' }}>
-                          <h2 style={{ margin: 0 }}>
-                            Student Information
-                          </h2>
-                        </Box>
-                        <CardContent>
-                          {studentInfo ? (
-                            <Stack spacing={2}>
-                              <Box>
-                                <p>Name</p>
-                                <p>{studentInfo.user_name || 'N/A'}</p>
-                              </Box>
-                              <Box>
-                                <p>Matric No</p>
-                                <p>{studentInfo.user_matric || 'N/A'}</p>
-                              </Box>
-                              <Box>
-                                <p>Email</p>
-                                <p>{studentInfo.user_email || 'N/A'}</p>
-                              </Box>
-                            </Stack>
-                          ) : (
-                            <p>Student information not found.</p>
-                          )}
-                        </CardContent>
-                      </Card>
-                    </Item>
-                 </Stack>
-              </Grid>
+                {/* STUDENT INFO */}
+                <Typography variant="h6" sx={{ fontWeight: 'bold' }}>Student Information</Typography>
+                
+                <TextField
+                    label="Name"
+                    fullWidth
+                    margin="normal"
+                    value={studentInfo?.user_name || 'N/A'}
+                    InputProps={{ readOnly: true }}
+                    sx={dialogInputSx}
+                />
+                <TextField
+                    label="Matric No"
+                    fullWidth
+                    margin="normal"
+                    value={studentInfo?.user_matric || 'N/A'}
+                    InputProps={{ readOnly: true }}
+                    sx={dialogInputSx}
+                />
+                <TextField
+                    label="Email"
+                    fullWidth
+                    margin="normal"
+                    value={studentInfo?.user_email || 'N/A'}
+                    InputProps={{ readOnly: true }}
+                    sx={dialogInputSx}
+                />
 
-            </Grid>
+            </>
           )}
         </DialogContent>
-
         <DialogActions sx={{ p: 2, bgcolor: 'white', borderTop: '1px solid #e0e0e0' }}>
           <Button 
-            onClick={handleCloseDialog}
-            style={{ color: 'gray', fontWeight: 'bold', textTransform: 'none' }} 
+            onClick={handleCloseDialog} 
+            sx={{ 
+                color: 'gray', 
+                fontWeight: 'bold', 
+                textTransform: 'none',
+                borderRadius: '50px',
+                paddingLeft: '24px',
+                paddingRight: '24px'
+            }}
           >
-            CANCEL
+            Cancel
           </Button>
           <Button 
             onClick={handleUpdateComplaint} 
-            style={{ backgroundColor: '#491d74', color: '#FFFFFF', paddingLeft: '32px', paddingRight: '32px', textTransform: 'none' }} 
+            sx={{ 
+                backgroundColor: '#491d74', 
+                color: '#FFFFFF', 
+                paddingLeft: '32px', 
+                paddingRight: '32px', 
+                textTransform: 'none',
+                borderRadius: '50px',
+                '&:hover': {
+                  backgroundColor: '#371554' 
+                }
+            }} 
             variant="contained"
             disabled={isUpdating}
             startIcon={isUpdating && <CircularProgress size={20} color="inherit" />}
           >
-            {isUpdating ? 'Updating...' : 'SAVE'}
+            {isUpdating ? 'Updating...' : 'Save'}
           </Button>
         </DialogActions>
       </Dialog>
 
-      {/* Filter Dialog */}
+      {/* --- FILTER DIALOG --- */}
       <Dialog open={isFilterOpen} onClose={handleCloseFilter} fullWidth maxWidth="xs">
-        <DialogTitle sx={{ typography: 'h6' }}>Filters</DialogTitle>
+        <DialogTitle sx={{ typography: 'h6' }}>Filters</DialogTitle> 
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}> 
             <TextField
@@ -1095,10 +1187,10 @@ const ComplaintManagementPage: React.FC = () => {
               size="small"
               value={tempFilterPeriod}
               onChange={(e) => setTempFilterPeriod(e.target.value)}
-              sx={{ ...filterInputSx, width: '100%' }}
+              sx={{ ...purpleInputSx, width: '100%' }}
             >
               {periodOptions.map((option) => (
-                <MenuItem key={option.value} value={option.value} sx={filterMenuItemSx}>
+                <MenuItem key={option.value} value={option.value} sx={grayMenuItemSx}>
                     {option.label}
                 </MenuItem>
               ))}
@@ -1109,10 +1201,10 @@ const ComplaintManagementPage: React.FC = () => {
               size="small"
               value={tempFilterCategory}
               onChange={(e) => setTempFilterCategory(e.target.value)}
-              sx={{ ...filterInputSx, width: '100%' }}
+              sx={{ ...purpleInputSx, width: '100%' }}
             >
               {categoryOptions.map((option) => (
-                <MenuItem key={option.value} value={option.value} sx={filterMenuItemSx}>
+                <MenuItem key={option.value} value={option.value} sx={grayMenuItemSx}>
                   {option.label}
                 </MenuItem>
               ))}
@@ -1123,45 +1215,43 @@ const ComplaintManagementPage: React.FC = () => {
               size="small"
               value={tempFilterStatus}
               onChange={(e) => setTempFilterStatus(e.target.value)}
-              sx={{ ...filterInputSx, width: '100%' }}
+              sx={{ ...purpleInputSx, width: '100%' }}
             >
               {statusOptions.map((option) => (
-                <MenuItem key={option.value} value={option.value} sx={filterMenuItemSx}>
+                <MenuItem key={option.value} value={option.value} sx={grayMenuItemSx}>
                   {option.label}
                 </MenuItem>
               ))}
             </TextField>
           </Stack>
         </DialogContent>
-        <DialogActions sx={{ justifyContent: 'space-between', padding: '16px 24px' }}>
-          <Button 
-            onClick={handleResetFilters} 
-            startIcon={<FaUndo />}
-            sx={{
-              color: '#FFFFFF',
-              backgroundColor: '#491d74',
-              textTransform: 'none',
-              '&:hover': {
-                backgroundColor: '#371554'
-              }
-            }}
-          >
-            Reset Filter
-          </Button>
-          <Box>
-            <Button onClick={handleCloseFilter} sx={{ color: 'gray' }}>Cancel</Button>
-            <Button onClick={handleApplyFilter} variant="contained" sx={{ bgcolor: '#491d74', '&:hover': { bgcolor: '#371554' } }}>
-              Apply Filter
-            </Button>
-          </Box>
+        
+        {/* Dialog Actions */}
+        <DialogActions sx={{ justifyContent: 'flex-end', padding: '16px 24px' }}>
+            <Box>
+                <Button 
+                onClick={handleCloseFilter} 
+                sx={{ color: 'gray', marginRight: 1, borderRadius: '50px', textTransform: 'none' }}
+                >
+                Cancel
+                </Button>
+                <Button 
+                onClick={handleApplyFilter} 
+                variant="contained" 
+                sx={{ 
+                    bgcolor: '#491d74', 
+                    borderRadius: '50px', 
+                    textTransform: 'none',
+                }}
+                >
+                Apply
+                </Button>
+            </Box>
         </DialogActions>
       </Dialog>
 
-      {/* Additional styles (Unchanged) */}
       <style jsx>{`
-        /* Responsive adjustments if needed */
         @media (max-width: 768px) {
-          /* You can add further adjustments here */
         }
       `}</style>
     </AdminLayout>

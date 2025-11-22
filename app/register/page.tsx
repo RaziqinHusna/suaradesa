@@ -125,7 +125,8 @@ export default function Register() {
        
       {/* Purple Header */}
         <div className="bg-[#491d74] text-white flex items-center justify-center py-4 rounded-t-2xl">
-          <img src="/logobw.png" alt="Logo" className="h-6 w-auto mr-2" />
+          <h1 className="text-lg font-semibold">Register</h1>
+          {/* <img src="/logobw.png" alt="Logo" className="h-6 w-auto mr-2" /> */}
           {/* <h1 className="text-lg font-semibold">SUARA DESA</h1> */}
         </div>
         {/* Registration Form */}

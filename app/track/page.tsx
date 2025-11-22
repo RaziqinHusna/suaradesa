@@ -2,10 +2,11 @@
 
 import React, { useEffect, useState } from 'react';
 import { 
-  FaPlus, FaHistory, FaClipboardList, FaEdit,
+  FaPlus, FaHistory, FaClipboardList, FaEye, // FaEye for view icon
   FaSearch, FaUndo, FaFilter 
 } from 'react-icons/fa';
 import StudentLayout from '../../components/studentLayout'; 
+import StatusChip from '@/components/statusButton';
 import { 
   Box, 
   Button, 
@@ -87,7 +88,7 @@ const TrackPage: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterPeriod, setFilterPeriod] = useState('all');
   const [filterCategory, setFilterCategory] = useState('all');
-  const [filterStatus, setFilterStatus] = useState('all');
+  const [filterStatus, setFilterStatus] = useState('all'); // Synchronized with page.tsx
   const [sortModel, setSortModel] = useState<GridSortModel>([]);
 
   // --- 5. STATE FOR DIALOGS ---
@@ -175,7 +176,7 @@ const TrackPage: React.FC = () => {
     }
 
     // 4. Filter by Status
-    if (filterStatus !== 'all') {
+    if (filterStatus !== 'all') { // Uses filterStatus from state
       filtered = filtered.filter(complaint =>
         complaint.complaint_status === filterStatus
       );
@@ -220,7 +221,7 @@ const TrackPage: React.FC = () => {
     setSearchTerm('');
     setFilterPeriod('all');
     setFilterCategory('all');
-    setFilterStatus('all');
+    setFilterStatus('all'); // Reset status
     setSortModel([]); 
     
     setTempFilterPeriod('all');
@@ -231,58 +232,60 @@ const TrackPage: React.FC = () => {
 
   // --- DataGrid Columns (Re-implemented Responsive Logic) ---
   const columns: GridColDef[] = isMobile ? [
-    // --- MOBILE COLUMNS ---
+    // --- MOBILE COLUMNS (ICON + TEXT, TRANSPARENT STYLE) ---
     { 
       field: 'complaint_title', 
       headerName: 'Title', 
       flex: 2,
       minWidth: 100,
-      headerClassName: 'bold-header' // Ensure header is bold
+      headerClassName: 'bold-header' 
     },
     { 
       field: 'complaint_status', 
       headerName: 'Status', 
       flex: 1, 
-      minWidth: 140, 
+      minWidth: 140,
       headerClassName: 'bold-header',
-      renderCell: (params: GridRenderCellParams) => {
-        if (!params.value) return null;
-        const status = params.value as string;
-        const colorMap: { [key: string]: 'primary' | 'error' | 'warning' | 'success' | 'default' | 'info' } = {
-          'In Progress': 'primary',
-          'Stuck': 'error',
-          'Request to Close Case': 'warning',
-          'Closed Case': 'success',
-          'Case Submitted': 'default',
-          'In Review': 'info',
-          'Assigned Technician': 'info',
-        };
-        const color = colorMap[status] || 'default';
-        return <Chip label={status} color={color} size="small" />;
-      },
+      renderCell: (params: GridRenderCellParams) => (
+        // Using StatusChip component logic directly
+        <StatusChip status={params.value as string} />
+      ),
     },
     {
       field: 'actions',
-      headerName: 'Actions',
+      headerName: 'Action', 
       flex: 1, 
       sortable: false,
       filterable: false,
-      minWidth: 80, 
+      minWidth: 100, 
       headerClassName: 'bold-header',
       renderCell: (params: GridRenderCellParams) => (
         <Button
-          variant="contained"
           size="small"
-          style={{ backgroundColor: '#FBDD50', minWidth: 'auto', padding: '6px 8px' }}
+          sx={{
+            minWidth: 'auto',
+            padding: '6px 10px',
+            textTransform: 'none',
+            color: '#000000', 
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 1, 
+            '&:hover': {
+                backgroundColor: 'rgba(0, 0, 0, 0.05)', 
+            }
+          }}
           onClick={() => handleOpenDialog(params.row as Complaint)}
-          aria-label="view details"
+          aria-label="View details"
         >
-          <FaEdit size={16} color="#000000" />
+          <FaEye size={16} /> 
+          <Typography variant="body2" sx={{ fontWeight: 400 }}>
+              View
+          </Typography>
         </Button>
       )
     }
   ] : [
-    // --- DESKTOP COLUMNS ---
+    // --- DESKTOP COLUMNS (ICON + TEXT, TRANSPARENT STYLE) ---
     { 
       field: 'complaint_title', 
       headerName: 'Title', 
@@ -300,21 +303,9 @@ const TrackPage: React.FC = () => {
       headerName: 'Status', 
       flex: 1, 
       minWidth: 140, 
-      renderCell: (params: GridRenderCellParams) => {
-        if (!params.value) return null;
-        const status = params.value as string;
-        const colorMap: { [key: string]: 'primary' | 'error' | 'warning' | 'success' | 'default' | 'info' } = {
-          'In Progress': 'primary',
-          'Stuck': 'error',
-          'Request to Close Case': 'warning',
-          'Closed Case': 'success',
-          'Case Submitted': 'default',
-          'In Review': 'info',
-          'Assigned Technician': 'info',
-        };
-        const color = colorMap[status] || 'default';
-        return <Chip label={status} color={color} size="small" />;
-      },
+      renderCell: (params: GridRenderCellParams) => (
+        <StatusChip status={params.value as string} />
+      ), 
     },
     { 
       field: 'created_at', 
@@ -325,37 +316,47 @@ const TrackPage: React.FC = () => {
     },
     {
       field: 'actions',
-      headerName: 'Actions',
+      headerName: 'Action', 
       flex: 0.8,
-      minWidth: 80,
+      minWidth: 100,
       sortable: false,
       filterable: false,
       renderCell: (params: GridRenderCellParams) => (
         <Button
-          variant="contained"
           size="small"
-          style={{ backgroundColor: '#FBDD50', minWidth: 'auto', padding: '6px 8px' }}
+          sx={{
+            minWidth: 'auto',
+            padding: '6px 10px',
+            textTransform: 'none',
+            color: '#000000', 
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 1, 
+            '&:hover': {
+                backgroundColor: 'rgba(0, 0, 0, 0.05)',
+            }
+          }}
           onClick={() => handleOpenDialog(params.row as Complaint)}
-          aria-label="view details"
+          aria-label="View details"
         >
-          <FaEdit size={16} color="#000000" />
+          <FaEye size={16} /> 
+          <Typography variant="body2" sx={{ fontWeight: 400 }}>
+              View
+          </Typography>
         </Button>
       )
     }
   ];
 
-  // --- STYLE OBJECTS (UNCHANGED) ---
+  // --- STYLE OBJECTS (Synchronized from ComplaintManagementPage) ---
   const filterInputSx = {
-    '& .MuiInputBase-input': {
-      typography: 'body1', 
-    },
     '& .MuiOutlinedInput-root': {
       borderRadius: '50px'
     }
   };
   
   const filterMenuItemSx = {
-    typography: 'body1',
+    // Standard style
   };
 
 
@@ -375,7 +376,7 @@ const TrackPage: React.FC = () => {
           
           <h1 className="text-left text-xl font-bold">Track My Complaints</h1>
           
-          {/* --- CONTROLS BOX (Uses isMobile for rendering) --- */}
+          {/* --- CONTROLS BOX --- */}
           <Box 
             key={isMobile ? 'mobile-controls' : 'desktop-controls'} // Added key for stability
             sx={{ 
@@ -389,11 +390,11 @@ const TrackPage: React.FC = () => {
 
             {/* WIDE SCREEN CONTROLS */}
             {!isMobile && (
-              <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+              <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
                 <TextField
                   variant="outlined"
                   size="small"
-                  placeholder="Search by title, ID, category..."
+                  placeholder="Search..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   InputProps={{
@@ -406,15 +407,18 @@ const TrackPage: React.FC = () => {
                   sx={{ 
                     ...filterInputSx, 
                     flexGrow: 1,
-                    minWidth: '200px', 
+                    minWidth: 300, 
                   }} 
                 />
+                
+                {/* FILTERS with LABELS */}
                 <TextField
                   select
                   size="small"
+                  label="Period" // ADDED LABEL
                   value={filterPeriod}
                   onChange={(e) => setFilterPeriod(e.target.value)}
-                  sx={{ ...filterInputSx, minWidth: 180 }}
+                  sx={{ ...filterInputSx, minWidth: 150 }} 
                 >
                   {periodOptions.map((option) => (
                     <MenuItem key={option.value} value={option.value} sx={filterMenuItemSx}>
@@ -425,9 +429,10 @@ const TrackPage: React.FC = () => {
                 <TextField
                   select
                   size="small"
+                  label="Category" // ADDED LABEL
                   value={filterCategory}
                   onChange={(e) => setFilterCategory(e.target.value)}
-                  sx={{ ...filterInputSx, minWidth: 180 }}
+                  sx={{ ...filterInputSx, minWidth: 150 }} 
                 >
                   {categoryOptions.map((option) => (
                     <MenuItem key={option.value} value={option.value} sx={filterMenuItemSx}>
@@ -438,9 +443,10 @@ const TrackPage: React.FC = () => {
                 <TextField
                   select
                   size="small"
+                  label="Status" // ADDED LABEL
                   value={filterStatus}
                   onChange={(e) => setFilterStatus(e.target.value)}
-                  sx={{ ...filterInputSx, minWidth: 180 }}
+                  sx={{ ...filterInputSx, minWidth: 150 }} 
                 >
                   {statusOptions.map((option) => (
                     <MenuItem key={option.value} value={option.value} sx={filterMenuItemSx}>
@@ -457,8 +463,8 @@ const TrackPage: React.FC = () => {
                     borderRadius: '50px', 
                     height: '40px', 
                     backgroundColor: '#491d74', 
+                    fontSize: '16px',
                     color: '#FFFFFF', 
-                    typography: 'body1', 
                     textTransform: 'none', 
                     '&:hover': {
                       backgroundColor: '#371554' 
@@ -543,9 +549,9 @@ const TrackPage: React.FC = () => {
               sx={{
                 border: 'none',
                 borderRadius: 0, 
-                backgroundColor: 'rgba(0, 0, 0, 0.02)', 
+                backgroundColor: 'var(--color-white)', 
                 '& .MuiDataGrid-columnHeaders': {
-                  backgroundColor: grey[300], 
+                  backgroundColor: 'var(--color-white)', 
                   borderBottom: '1px solid rgba(224, 224, 224, 1)',
                 },
                 '& .MuiDataGrid-columnHeaderTitle': {
@@ -566,9 +572,16 @@ const TrackPage: React.FC = () => {
                   outline: 'none !important',
                 },
                 '& .MuiDataGrid-footerContainer': {
-                  backgroundColor: grey[300], 
+                  backgroundColor: 'var(--color-white)', 
                   borderTop: '1px solid rgba(224, 224, 224, 1)',
+                  color: 'var(--color-black)', // Fixed pagination text color
                 },
+                '& .MuiDataGrid-row': {
+                    backgroundColor: 'var(--color-white)',
+                    '&:hover': {
+                         backgroundColor: 'rgba(0, 0, 0, 0.05) !important', 
+                    }
+                }
               }}
             />
           </Box>
@@ -641,7 +654,7 @@ const TrackPage: React.FC = () => {
                 </Box>
 
                 {/* Conditional Image Field */}
-                {selectedComplaint.complaint_media_url && (
+                {selectedComplaint?.complaint_media_url && (
                   <Box sx={{ mb: 0 }}>
                     <Typography variant="body1" sx={{ fontWeight: 'bold' }}>Attached Media</Typography>
                     <Box sx={{ 
@@ -747,16 +760,17 @@ const TrackPage: React.FC = () => {
               sx={{
                 color: '#FFFFFF',
                 backgroundColor: '#491d74',
+                textTransform: 'none',
                 '&:hover': {
                   backgroundColor: '#371554'
                 }
               }}
             >
-              Reset
+              Reset Filter
             </Button>
             <Box>
-              <Button onClick={handleCloseFilter}>Cancel</Button>
-              <Button onClick={handleApplyFilter} variant="contained">
+              <Button onClick={handleCloseFilter} sx={{ color: 'gray' }}>Cancel</Button>
+              <Button onClick={handleApplyFilter} variant="contained" sx={{ bgcolor: '#491d74', '&:hover': { bgcolor: '#371554' } }}>
                 Apply Filter
               </Button>
             </Box>

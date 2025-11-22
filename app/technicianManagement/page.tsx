@@ -744,7 +744,7 @@ const handleConfirmChange = async () => {
                   height: '40px',
                   display: 'flex',
                   typography: 'body1', 
-                   textTransform: 'none', 
+                  textTransform: 'none', 
                   alignItems: 'center',
                   justifyContent: 'center',
                   mb: 1,

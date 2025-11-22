@@ -1,263 +1,177 @@
 "use client";
 
+import React from 'react';
+import StudentLayout from '@/components/studentLayout'; 
+import { 
+  FaUserEdit, FaKey, FaQuestionCircle, FaSignOutAlt,
+  FaBed, FaBuilding, FaEnvelope, FaUniversity, FaPhone, FaIdCard 
+} from 'react-icons/fa';
 import { useRouter } from 'next/navigation';
-import React, { useEffect, useState } from 'react';
-import { FaBars, FaUserCircle, FaBell, FaSignOutAlt, FaTachometerAlt, FaPlus, FaHistory, FaClipboardList, FaCogs } from 'react-icons/fa';
-import { usePathname } from 'next/navigation';
+import { Box } from '@mui/material';
 
 const ProfilePage: React.FC = () => {
-  const router = useRouter(); 
-      const [isSidebarOpen, setSidebarOpen] = useState(false);
-      const [isMobile, setIsMobile] = useState(false);
-      const headerHeight = 60; 
-      const [isVerySmallScreen, setIsVerySmallScreen] = useState(false);
-      const [hoveredIcon, setHoveredIcon] = React.useState<string | null>(null);
-      
-    
-    
-      // COPY THISS
-      // Toggle sidebar on small screens
-      const toggleSidebar = () => {
-        setSidebarOpen(prev => !prev);
-      };
-      const [hoveredMenuItem, setHoveredMenuItem] = useState<string | null>(null);
-      const pathname = usePathname();
-  
-    const [gridKey, setGridKey] = useState(0);
-    
-      const handleSidebarToggle = () => {
-        setSidebarOpen(prev => !prev);
-        setGridKey(prev => prev + 1); // force remount
-      };
-  
-    // Detect window size for responsiveness
-    useEffect(() => {
-        // Handle resize
-        const handleResize = () => {
-          const width = window.innerWidth;
-            if (width < 768) {
-              setIsMobile(true);
-            } else {
-              setIsMobile(false);
-            }
-            setIsVerySmallScreen(width < 480); // For example, less than 480px is very small
-          };
-  
-  
-      handleResize();
-      window.addEventListener('resize', handleResize);
-      return () => window.removeEventListener('resize', handleResize);
-    }, []);
-  
-    return (
-      <>
-        {/* Header */}
-        <header
-          style={{
-            backgroundColor: '#491d74',
-            display: 'flex',
-            position: 'fixed',
-            top: 0,
-            height: 55,
+  const router = useRouter();
+
+  // Mock Data
+  const userProfile = {
+    name: "John Doe",
+    room: "A-101, Block A",
+    desasiswa: "Indah Kembara",
+    email: "john.doe@example.com",
+    school: "School of Computer Sciences",
+    phone: "+60 (123) 456-7890",
+    matricNumber: "159353"
+  };
+
+  return (
+    <StudentLayout>
+      {/* Main Content Box */}
+      <Box
+          sx={{
+            display: 'flex', 
+            flexDirection: 'column', 
+            height: '100%', 
             width: '100%',
-            alignItems: 'center',
-            padding: '10px 20px',
-            zIndex: 1000,
-            
-            }}
-            className="w-full"
-             >
-                    {isMobile && (
-                      <div style={{ cursor: 'pointer', marginRight: '10px' }} onClick={toggleSidebar}>
-                        <FaBars size={20} color="white" style={{color: hoveredIcon === 'sidebar' ? '#ccc' : 'white', }} 
-                        onMouseEnter={() => setHoveredIcon('sidebar')}
-                        onMouseLeave={() => setHoveredIcon(null)}
-                      /> 
-                      </div>
-                    )}
-                    <img
-                      src="/logobw.png"
-                      alt="Logo"
-                      className="h-8 w-auto"
-                      style={{ cursor: 'pointer'}}
-                      onClick={() => {
-                        if (isMobile) toggleSidebar();
-                      }}
-                    />
-        
-        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '15px' }}>
-          <div
-              style={{ cursor: 'pointer', color: 'white', fontSize: '10px' }}
-              onClick={() => router.push('/adminDashboard')}
-              >
-              Admin Page
-          </div>
-              <FaBell size={20} style={{ cursor: 'pointer', color: hoveredIcon === 'bell' ? '#ccc' : 'white' }} 
-                
-                onMouseEnter={() => setHoveredIcon('bell')}
-                onMouseLeave={() => setHoveredIcon(null)}
-                onClick={() => router.push('/notification')} />
-              <FaUserCircle size={20} style={{ cursor: 'pointer', color: hoveredIcon === 'profile' ? '#ccc' : 'white' }} 
-                onMouseEnter={() => setHoveredIcon('profile')}
-                onMouseLeave={() => setHoveredIcon(null)}
-                onClick={() => router.push('/profile')} />
-          </div>
-      </header>
-  
-  
-      {/* Container for sidebar and content */}
-        <div style={{ display: 'flex', minHeight: 'calc(100vh - 60px)', position: 'relative' }}>
-          {/* Sidebar */}
-          {(isSidebarOpen || !isMobile) && (
-            <div
-              style={{
-                  position: isVerySmallScreen && isSidebarOpen ? 'fixed' : 'fixed', // keep fixed for small screens
-                  top: `${headerHeight}px`,
-                  left: isVerySmallScreen && isSidebarOpen ? 0 : 0,
-                  width: isVerySmallScreen && isSidebarOpen ? '100%' : '250px',
-                  height: isVerySmallScreen && isSidebarOpen ? 'calc(100vh - 60px)' : `calc(100vh - ${headerHeight}px)`,
-                  backgroundColor: '#fff',
-                  color: '#000',
-                  paddingTop: '10px',
-                  boxShadow: isVerySmallScreen && isSidebarOpen ? 'none' : '2px 0 5px rgba(0,0,0,0.1)',
-                  overflowY: 'auto',
-                  zIndex: 1000,
-              }}
-              >
-              {/* Top menu items */}
-              <div style={{ paddingBottom: '50px' }}> {/* Add bottom padding to avoid overlap with bottom menu */}
-                  <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                  <li
-                      style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                      backgroundColor: pathname === '/dashboard'
-                            ? '#491d74' // active page: purple background
-                            : hoveredMenuItem === 'Dashboard'
-                              ? '#e0e0e0' // hover: gray background
-                              : 'transparent',   
-                            color: pathname === '/dashboard' ? 'white' : 'black',                 
-                            fontWeight: pathname === '/dashboard' ? 'bold' : 'normal',
-                          }}
-                      onMouseEnter={() => setHoveredMenuItem('Dashboard')}
-                      onMouseLeave={() => setHoveredMenuItem(null)}
-                      onClick={() => router.push('/dashboard')}
-                  >
-                      <FaTachometerAlt size={20} style={{ marginRight: '10px' }} /> Dashboard
-                  </li>
-                  <li
-                      style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                      backgroundColor: pathname === '/create'
-                            ? '#491d74' // active page: purple background
-                            : hoveredMenuItem === 'Create Complaint'
-                              ? '#e0e0e0' // hover: gray background
-                              : 'transparent',   
-                            color: pathname === '/create' ? 'white' : 'black',                 
-                            fontWeight: pathname === '/create' ? 'bold' : 'normal',
-                          }}
-                      onMouseEnter={() => setHoveredMenuItem('Create Complaint')}
-                      onMouseLeave={() => setHoveredMenuItem(null)}
-                      onClick={() => router.push('/create')}
-                  >
-                      <FaPlus size={20} style={{ marginRight: '10px' }} /> Create Complaint
-                  </li>
-                  <li
-                      style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                      backgroundColor: pathname === '/track'
-                            ? '#491d74' // active page: purple background
-                            : hoveredMenuItem === 'Track Complaint'
-                              ? '#e0e0e0' // hover: gray background
-                              : 'transparent',   
-                            color: pathname === '/track' ? 'white' : 'black',                 
-                            fontWeight: pathname === '/track' ? 'bold' : 'normal',
-                          }}
-                      onMouseEnter={() => setHoveredMenuItem('Track Complaint')}
-                      onMouseLeave={() => setHoveredMenuItem(null)}
-                      onClick={() => router.push('/track')}
-                  >
-                      <FaClipboardList size={20} style={{ marginRight: '10px' }} /> Track Complaint
-                  </li>
-                  <li
-                      style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                      backgroundColor: pathname === '/history'
-                            ? '#491d74' // active page: purple background
-                            : hoveredMenuItem === 'Complaint History'
-                              ? '#e0e0e0' // hover: gray background
-                              : 'transparent',   
-                            color: pathname === '/history' ? 'white' : 'black',                 
-                            fontWeight: pathname === '/history' ? 'bold' : 'normal',
-                          }}
-                      onMouseEnter={() => setHoveredMenuItem('Complaint History')}
-                      onMouseLeave={() => setHoveredMenuItem(null)}
-                      onClick={() => router.push('/history')}
-                  >
-                      <FaHistory size={20} style={{ marginRight: '10px' }} /> Complaint History
-                  </li>
-                  </ul>
-              </div>
-  
-              {/* Bottom menu items */}
-              <div
-                  style={{
-                  position: 'absolute',
-                  bottom: '10px',
-                  left: 0,
-                  width: '250px',
-                  padding: '0 15px',
-                  }}
-              >
-                  <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                  <li
-                      style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                      backgroundColor: pathname === '/settings'
-                            ? '#491d74' // active page: purple background
-                            : hoveredMenuItem === 'Setting'
-                              ? '#e0e0e0' // hover: gray background
-                              : 'transparent',   
-                            color: pathname === '/settings' ? 'white' : 'black',                 
-                            fontWeight: pathname === '/settings' ? 'bold' : 'normal',
-                          }}
-                      onMouseEnter={() => setHoveredMenuItem('Setting')}
-                      onMouseLeave={() => setHoveredMenuItem(null)}
-                      onClick={() => router.push('/settings')}
-                  >
-                      <FaCogs size={20} style={{ marginRight: '10px' }} /> Setting
-                  </li>
-                  <li
-                      style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center', color: 'red',
-                      backgroundColor:
-                              hoveredMenuItem === 'Logout'
-                              ? '#e0e0e0' // hover: gray background
-                              : 'transparent',   
-                           }}
-                      onMouseEnter={() => setHoveredMenuItem('Logout')}
-                      onMouseLeave={() => setHoveredMenuItem(null)}
-                      onClick={() => router.push('/')}
-                  >
-                      <FaSignOutAlt size={20} style={{ marginRight: '10px' }} /> Logout
-                  </li>
-                  </ul>
-              </div>
-              </div>
-          )}
-  
-          {/* Main Content */}
-          <div
-            style={{
-              padding: '20px',
-              marginLeft: (isSidebarOpen || !isMobile) ? '250px' : '0',
-              marginTop: 60,
-              transition: 'margin-left 0.3s ease',
-              display: 'flex',
-              flexDirection: 'column',
-              height: 'calc(100vh - 60px)',
-              boxSizing: 'border-box',
-              flex: 1 
+            maxWidth: '100%',
+            mt: 0.75, 
           }}
         >
-          <h1>Profile Page Content</h1>
-          {/* Add your profile content here */}
+        
+        <h1 className="text-left text-xl font-bold mb-5">Profile Settings</h1>
+
+        {/* Profile Content */}
+        <div className="flex flex-col lg:flex-row gap-5 max-w-5xl">
+          
+          {/* Left Column: Personal Info Card */}
+          {/* Added min-h-[580px] to make it longer for laptops */}
+          <div className="w-full lg:w-1/2 bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-col min-h-[580px]">
+            
+            {/* Header Section */}
+            <div className="pt-8 pb-6 flex flex-col items-center border-b border-gray-100">
+              <div className="h-24 w-24 bg-gray-200 rounded-full flex items-center justify-center mb-3">
+                <span className="text-2xl text-gray-500 font-semibold">JD</span>
+              </div>
+              <h2 className="text-xl font-bold text-gray-900">{userProfile.name}</h2>
+            </div>
+
+            {/* Details Section */}
+            <div className="p-8 flex-1 flex flex-col justify-between">
+              {/* Increased gap-y-8 to spread content vertically in the taller card */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-y-8 gap-x-4">
+                
+                {/* Room */}
+                <div>
+                  <p className="flex items-center gap-2 text-sm text-gray-500 mb-1">
+                    <FaBed /> Room
+                  </p>
+                  <p className="text-black font-medium text-base">{userProfile.room}</p>
+                </div>
+
+                {/* Desasiswa */}
+                <div>
+                  <p className="flex items-center gap-2 text-sm text-gray-500 mb-1">
+                    <FaBuilding /> Desasiswa
+                  </p>
+                  <p className="text-black font-medium text-base">{userProfile.desasiswa}</p>
+                </div>
+
+                {/* Email */}
+                <div>
+                  <p className="flex items-center gap-2 text-sm text-gray-500 mb-1">
+                    <FaEnvelope /> Email
+                  </p>
+                  <p className="text-black font-medium text-base break-words">{userProfile.email}</p>
+                </div>
+
+                {/* School */}
+                <div>
+                  <p className="flex items-center gap-2 text-sm text-gray-500 mb-1">
+                    <FaUniversity /> School
+                  </p>
+                  <p className="text-black font-medium text-base">{userProfile.school}</p>
+                </div>
+
+                {/* Phone */}
+                <div>
+                  <p className="flex items-center gap-2 text-sm text-gray-500 mb-1">
+                    <FaPhone /> Phone
+                  </p>
+                  <p className="text-black font-medium text-base">{userProfile.phone}</p>
+                </div>
+
+                {/* Matric Number */}
+                <div>
+                  <p className="flex items-center gap-2 text-sm text-gray-500 mb-1">
+                    <FaIdCard /> Matric Number
+                  </p>
+                  <p className="text-black font-medium text-base">{userProfile.matricNumber}</p>
+                </div>
+
+              </div>
+
+              {/* Edit Button - Pushed to bottom via justify-between on parent */}
+              <div className="mt-8">
+                <button 
+                  onClick={() => router.push('/profile/edit')}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-3 border border-gray-300 rounded-[50px] text-gray-700 hover:bg-gray-50 transition-colors font-medium"
+                >
+                  <FaUserEdit /> Edit Profile
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Account Actions */}
+          <div className="w-full lg:w-1/2 flex flex-col gap-5">
+            
+            {/* Account Settings Card */}
+            {/* Added min-h-[580px] and h-full to match left card */}
+            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 h-full min-h-[580px]">
+              <h3 className="text-lg font-bold text-gray-900 mb-1">Account Settings</h3>
+              <p className="text-gray-500 text-sm mb-8">Manage your account security and support</p>
+
+              {/* Action Buttons Stack */}
+              <div className="flex flex-col gap-5">
+                
+                {/* Change Password */}
+                <button 
+                  onClick={() => router.push('/settings/password')}
+                  className="w-full flex items-center justify-between p-5 border border-gray-200 rounded-[50px] hover:border-purple-500 hover:bg-purple-50 transition-all group text-left"
+                >
+                  <div className="flex items-center gap-3">
+                    <FaKey className="text-black group-hover:text-purple-600" /> 
+                    <span className="font-medium text-gray-700 group-hover:text-purple-700">Change Password</span>
+                  </div>
+                  <span className="text-gray-400 text-sm">&gt;</span>
+                </button>
+
+                {/* Help & Support */}
+                <button 
+                  onClick={() => router.push('/help')}
+                  className="w-full flex items-center justify-between p-5 border border-gray-200 rounded-[50px] hover:border-purple-500 hover:bg-purple-50 transition-all group text-left"
+                >
+                  <div className="flex items-center gap-3">
+                    <FaQuestionCircle className="text-black group-hover:text-purple-600" />
+                    <span className="font-medium text-gray-700 group-hover:text-purple-700">Help & Support</span>
+                  </div>
+                  <span className="text-gray-400 text-sm">&gt;</span>
+                </button>
+                
+                {/* Sign Out */}
+                <button 
+                  onClick={() => router.push('/')}
+                  className="w-full flex items-center gap-3 p-5 bg-red-600 text-white rounded-[50px] hover:bg-red-700 transition-colors font-medium"
+                >
+                  <FaSignOutAlt />
+                  <span>Sign Out</span>
+                </button>
+              </div>
+            </div>
+
+          </div>
         </div>
-      </div>
-    </>
+      </Box>
+    </StudentLayout>
   );
 };
 

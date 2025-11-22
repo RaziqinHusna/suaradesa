@@ -2,12 +2,12 @@
 "use client";
 
 import { useRouter, usePathname } from 'next/navigation';
-import React, { useState, useEffect, ReactNode } from 'react';
+import React, { useState, useEffect, useRef, ReactNode } from 'react';
 import { 
   FaBars, FaUserCircle, FaBell, FaSignOutAlt, FaTachometerAlt, 
-  FaPlus, FaClipboardList 
+  FaPlus, FaClipboardList, FaKey, FaArrowLeft
 } from 'react-icons/fa';
-// Removed FaCogs from import since Settings is gone
+import { TextField } from '@mui/material';
 
 interface StudentLayoutProps {
   children: ReactNode;
@@ -22,6 +22,11 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
   const [isMobile, setIsMobile] = useState(false);
   const [isVerySmallScreen, setIsVerySmallScreen] = useState(false);
   
+  // --- Profile Menu State ---
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [menuMode, setMenuMode] = useState<'main' | 'edit'>('main'); 
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+
   // --- Hover/UI State ---
   const [hoveredIcon, setHoveredIcon] = useState<string | null>(null);
   const [hoveredMenuItem, setHoveredMenuItem] = useState<string | null>(null);
@@ -29,6 +34,20 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
   const toggleSidebar = () => {
     setSidebarOpen(prev => !prev);
   };
+
+  // --- Close Profile Menu on Click Outside ---
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target as Node)) {
+        setIsProfileMenuOpen(false);
+        setMenuMode('main'); 
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
 
   // --- Resize Effect ---
   useEffect(() => {
@@ -52,6 +71,24 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
+
+  // --- Styles ---
+  // Updated marginBottom to 20px to increase distance between fields
+  const inputSx = {
+    '& .MuiOutlinedInput-root': {
+      '&:hover fieldset': {
+        borderColor: '#B0B0B0', 
+      },
+      '&.Mui-focused fieldset': {
+        borderColor: '#491d74', // Purple Focus
+      },
+    },
+    '& .MuiInputLabel-root.Mui-focused': {
+      color: '#491d74', 
+    },
+    marginBottom: '20px', // Increased distance here
+    backgroundColor: 'white'
+  };
 
   return (
     <>
@@ -97,13 +134,188 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
             onMouseLeave={() => setHoveredIcon(null)}
             onClick={() => router.push('/notification')} 
           />
-          <FaUserCircle 
-            size={26} 
-            style={{ cursor: 'pointer', color: hoveredIcon === 'profile' ? '#ccc' : 'white' }} 
-            onMouseEnter={() => setHoveredIcon('profile')}
-            onMouseLeave={() => setHoveredIcon(null)}
-            onClick={() => router.push('/profile')} 
-          />
+          
+          {/* --- PROFILE ICON & POPUP --- */}
+          <div style={{ position: 'relative' }} ref={profileMenuRef}>
+            <FaUserCircle 
+              size={26} 
+              style={{ cursor: 'pointer', color: (hoveredIcon === 'profile' || isProfileMenuOpen) ? '#ccc' : 'white' }} 
+              onMouseEnter={() => setHoveredIcon('profile')}
+              onMouseLeave={() => setHoveredIcon(null)}
+              onClick={() => {
+                 setIsProfileMenuOpen(!isProfileMenuOpen);
+                 if (!isProfileMenuOpen) setMenuMode('main'); 
+              }} 
+            />
+
+            {/* Popup Menu */}
+            {isProfileMenuOpen && (
+              <div 
+                style={{
+                  position: 'absolute',
+                  top: '45px',
+                  right: '0',
+                  backgroundColor: 'white',
+                  borderRadius: '12px',
+                  boxShadow: '0 4px 20px rgba(0,0,0,0.15)',
+                  width: menuMode === 'edit' ? '300px' : '220px', 
+                  padding: '8px',
+                  zIndex: 1001,
+                  border: '1px solid #eee',
+                  transition: 'width 0.2s ease'
+                }}
+              >
+                {/* === MAIN MENU VIEW === */}
+                {menuMode === 'main' ? (
+                  <>
+                    <div style={{ padding: '8px 12px', borderBottom: '1px solid #eee', marginBottom: '5px' }}>
+                        <p style={{ fontSize: '14px', fontWeight: 'bold', margin: 0 }}>Student Account</p>
+                        <p style={{ fontSize: '12px', color: '#666', margin: 0 }}>student@student.usm.my</p>
+                    </div>
+
+                    {/* My Profile Button - Switches to Edit Mode */}
+                    <button
+                      onClick={() => setMenuMode('edit')} 
+                      style={{
+                        width: '100%',
+                        textAlign: 'left',
+                        padding: '10px 12px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '10px',
+                        backgroundColor: 'white',
+                        border: 'none',
+                        borderRadius: '8px',
+                        cursor: 'pointer',
+                        fontSize: '14px',
+                        color: '#333',
+                      }}
+                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f5f5f5'}
+                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'white'}
+                    >
+                      <FaUserCircle size={14} /> My Profile
+                    </button>
+
+                    {/* Change Password Button */}
+                    <button
+                      onClick={() => router.push('/studentSetting/password')} 
+                      style={{
+                        width: '100%',
+                        textAlign: 'left',
+                        padding: '10px 12px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '10px',
+                        backgroundColor: 'white',
+                        border: 'none',
+                        borderRadius: '8px',
+                        cursor: 'pointer',
+                        fontSize: '14px',
+                        color: '#333',
+                      }}
+                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f5f5f5'}
+                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'white'}
+                    >
+                      <FaKey size={14} /> Change Password
+                    </button>
+
+                    {/* Sign Out Button */}
+                    <button
+                      onClick={() => router.push('/')}
+                      style={{
+                        width: '100%',
+                        textAlign: 'left',
+                        padding: '10px 12px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '10px',
+                        backgroundColor: 'white',
+                        border: 'none',
+                        borderRadius: '8px',
+                        cursor: 'pointer',
+                        fontSize: '14px',
+                        color: '#dc2626', 
+                        marginTop: '4px'
+                      }}
+                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#fee2e2'}
+                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'white'}
+                    >
+                      <FaSignOutAlt size={14} /> Sign Out
+                    </button>
+                  </>
+                ) : (
+                  /* === EDIT PROFILE VIEW === */
+                  <div style={{ padding: '10px 5px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '15px', paddingBottom: '10px', borderBottom: '1px solid #eee' }}>
+                      <FaArrowLeft 
+                        size={14} 
+                        style={{ cursor: 'pointer', color: '#666', marginRight: '10px' }} 
+                        onClick={() => setMenuMode('main')}
+                      />
+                      <span style={{ fontWeight: 'bold', fontSize: '14px' }}>Edit Profile Details</span>
+                    </div>
+
+                    <TextField
+                      label="Name"
+                      defaultValue="Ali bin Abu"
+                      size="small"
+                      fullWidth
+                      sx={inputSx}
+                    />
+
+                    <TextField
+                      label="Matric No"
+                      defaultValue="153421"
+                      size="small"
+                      fullWidth
+                      disabled
+                      sx={{ ...inputSx, backgroundColor: '#f5f5f5' }}
+                    />
+
+                    <TextField
+                      label="Email"
+                      defaultValue="ali@student.usm.my"
+                      size="small"
+                      fullWidth
+                      disabled
+                      sx={{ ...inputSx, backgroundColor: '#f5f5f5' }}
+                    />
+
+                    <TextField
+                      label="Phone Number"
+                      defaultValue="+60 12-345 6789"
+                      size="small"
+                      fullWidth
+                      sx={inputSx}
+                    />
+
+                    <button
+                      onClick={() => {
+                        // Handle Save Logic Here
+                        setMenuMode('main');
+                      }}
+                      style={{
+                        width: '100%',
+                        padding: '10px',
+                        backgroundColor: '#491d74',
+                        color: 'white',
+                        border: 'none',
+                        borderRadius: '50px',
+                        cursor: 'pointer',
+                        fontWeight: 'bold',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        marginTop: '5px'
+                      }}
+                    >
+                      Save Changes
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
@@ -155,12 +367,12 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
           </div>
         )}
 
-        {/* --- MAIN CONTENT WRAPPER (where page content is injected) --- */}
+        {/* --- MAIN CONTENT WRAPPER --- */}
         <div
           style={{
             padding: '20px',
             marginLeft: (isSidebarOpen || !isMobile) ? '250px' : '0',
-            marginTop: 65, // Space for the fixed header
+            marginTop: 65, 
             transition: 'margin-left 0.3s ease',
             display: 'flex',
             flexDirection: 'column',

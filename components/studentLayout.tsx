@@ -316,6 +316,12 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
               </div>
             )}
           </div>
+          <img
+          src="/usm_logo.png"
+          alt="Logo"
+          className="h-9 w-auto"
+          
+        />
         </div>
       </header>
 

@@ -305,7 +305,7 @@ const TrackPage: React.FC = () => {
     }
   ];
 
-  // 2. Tablet Columns (768px - 1100px) - Optimized to prevent horizontal scroll
+  // 2. Tablet Columns (768px - 1100px)
   const tabletColumns: GridColDef[] = [
     { field: 'complaint_title', headerName: 'Title', flex: 1.5, minWidth: 140 },
     { field: 'complaint_category', headerName: 'Category', flex: 1, minWidth: 100 },
@@ -316,7 +316,6 @@ const TrackPage: React.FC = () => {
         minWidth: 140, 
         renderCell: (params: GridRenderCellParams) => <StatusChip status={params.value as string} /> 
     },
-    // 'Created_at' (Date) removed on tablet to ensure it fits without scrolling
     {
       field: 'actions',
       headerName: 'Action', 
@@ -381,7 +380,6 @@ const TrackPage: React.FC = () => {
     }
   ];
 
-  // Logic to Select Columns
   if (isMobile) {
     columns = mobileColumns;
   } else if (isTablet) {
@@ -400,9 +398,11 @@ const TrackPage: React.FC = () => {
     '& .MuiInputLabel-root.Mui-focused': { color: '#491d74' },
   };
 
-  // UPDATED STYLE: Purple on focus AND hover
+  // UPDATED STYLE: Matching page.tsx (ComplaintManagementPage)
+  // Purple on focus/hover + 35px Border Radius
   const purpleReadonlySx = {
     '& .MuiOutlinedInput-root': {
+      borderRadius: '35px', // Added 35px radius
       '&:hover fieldset': {
         borderColor: '#491d74 !important', // Purple on hover
       },
@@ -625,51 +625,56 @@ const TrackPage: React.FC = () => {
               )}
             </Box>
 
-            {/* Title */}
+            {/* Title - Added size="small" */}
             <TextField
               label="Complaint Title"
               fullWidth
               margin="normal"
+              size="small"
               value={selectedComplaint?.complaint_title || ''}
               InputProps={{ readOnly: true }}
               sx={purpleReadonlySx} 
             />
 
-            {/* Category */}
+            {/* Category - Added size="small" */}
             <TextField
               label="Category"
               fullWidth
               margin="normal"
+              size="small"
               value={selectedComplaint?.complaint_category || ''}
               InputProps={{ readOnly: true }}
               sx={purpleReadonlySx} 
             />
 
-            {/* Location */}
+            {/* Location - Added size="small" */}
              <TextField
               label="Location"
               fullWidth
               margin="normal"
+              size="small"
               value={selectedComplaint?.complaint_location || 'N/A'}
               InputProps={{ readOnly: true }}
               sx={purpleReadonlySx} 
             />
 
-            {/* Date Submitted */}
+            {/* Date Submitted - Added size="small" */}
             <TextField
               label="Date Submitted"
               fullWidth
               margin="normal"
+              size="small"
               value={selectedComplaint ? moment(selectedComplaint.created_at).format('LLL') : ''}
               InputProps={{ readOnly: true }}
               sx={purpleReadonlySx} 
             />
 
-            {/* Description */}
+            {/* Description - Added size="small" */}
             <TextField
               label="Description"
               fullWidth
               margin="normal"
+              size="small"
               multiline
               rows={4}
               value={selectedComplaint?.complaint_desc || 'No description provided.'}
@@ -677,16 +682,22 @@ const TrackPage: React.FC = () => {
               sx={purpleReadonlySx} 
             />
 
-            {/* Image Preview - BOTTOM */}
+            {/* Image Preview - Modified to remove border */}
             {selectedComplaint?.complaint_media_url && (
-               <div style={{ marginTop: '10px', marginBottom: '10px' }}>
-                  <Typography variant="caption" display="block" gutterBottom>Attached Media</Typography>
-                  <img
-                    src={selectedComplaint.complaint_media_url}
-                    alt="Complaint Media"
-                    style={{ width: '100%', maxHeight: '200px', objectFit: 'contain', borderRadius: '8px', border: '1px solid #e0e0e0' }}
-                  />
-                </div>
+                <Box sx={{ mt: 1 }}>
+                    <Typography variant="caption" display="block" gutterBottom>Attached Media</Typography>
+                    <img
+                        src={selectedComplaint.complaint_media_url}
+                        alt="Complaint Media"
+                        style={{ 
+                            maxWidth: '100%', 
+                            maxHeight: '300px', 
+                            borderRadius: '8px', 
+                            // Border removed per user request
+                            cursor: 'pointer'
+                        }}
+                    />
+                </Box>
             )}
 
           </DialogContent>
@@ -694,7 +705,7 @@ const TrackPage: React.FC = () => {
             {/* Close Button - Rounded/Circular + Title Case */}
             <Button
               onClick={handleCloseDialog}
-              style={{ 
+              sx={{ 
                 backgroundColor: '#491d74', 
                 color: 'white', 
                 marginRight: '8px', 
@@ -702,7 +713,11 @@ const TrackPage: React.FC = () => {
                 borderRadius: '50px', 
                 paddingLeft: '20px',
                 paddingRight: '20px',
-                textTransform: 'none' 
+                textTransform: 'none',
+                // Hover state is now supported inside sx
+                '&:hover': {
+                  backgroundColor: '#371554' 
+                }
               }}
               variant="contained"
             >

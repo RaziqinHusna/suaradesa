@@ -27,7 +27,7 @@ export default function RootLayout({
     <html lang="en">
       <head>
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto&display=swap" />
-        <link rel="icon" href="/logocolorround.png" />
+        <link rel="icon" href="/icon_resize.png"/>
       </head>
       <body style={{ fontFamily: "'Roboto', sans-serif" }}>
         {children}

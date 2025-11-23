@@ -73,12 +73,23 @@ export default function SignIn() {
     }
   };
 
+  const inputBaseStyle = "p-2 border focus:outline-none focus:ring-2 rounded-full";
+
   return (
     <>
-      {/* Header */}
-      <header className="w-full p-4 bg-[#491d74] flex items-center">
-        <img src="/logobw.png" alt="Logo" className="h-8 w-auto" />
-      </header>
+    {/* --- MODIFIED HEADER --- */}
+    {/* Added 'justify-between' to push items to the edges */}
+    <header className="w-full p-4 bg-[#491d74] flex items-center justify-between">
+      {/* Left Logo (Existing logo: /logobw.png) */}
+      <img src="/logobw.png" alt="Logo" className="h-8 w-auto" />
+      
+      {/* Right Logo (USM Logo: /usm_logo.png) */}
+      <img 
+          src="/usm_logo.png" 
+          alt="USM Logo" 
+          className="h-9 w-auto" 
+      />
+    </header>
 
       {/* Main Container */}
       <div className="flex flex-col min-h-screen items-center justify-center bg-[#f3eef8] px-4">
@@ -98,7 +109,8 @@ export default function SignIn() {
                 placeholder="abc@student.usm.my"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className={`p-2 border rounded-md focus:outline-none focus:ring-2 ${
+                
+                className={`${inputBaseStyle} ${ // <-- New base style applied here
                   errorField === "email"
                     ? "border-red-500 focus:ring-red-500"
                     : "border-gray-300 focus:ring-[#491d74]"
@@ -114,7 +126,7 @@ export default function SignIn() {
                 placeholder="Enter your password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className={`p-2 border rounded-md focus:outline-none focus:ring-2 ${
+                className={`${inputBaseStyle} ${ // <-- New base style applied here
                   errorField === "password"
                     ? "border-red-500 focus:ring-red-500"
                     : "border-gray-300 focus:ring-[#491d74]"
@@ -125,7 +137,19 @@ export default function SignIn() {
 
             <button
               type="submit"
-              className="bg-[#491d74] text-white font-medium py-2 rounded-md hover:bg-[#3c1660] transition-colors"
+                        style={{
+                            backgroundColor: '#491d74',
+                            color: 'white',
+                            padding: '12px',
+                            width: '100%',
+                            borderRadius: '50px', // <--- THE SUBMIT BUTTON FIX
+                            fontWeight: 'bold',
+                            cursor: 'pointer',
+                            border: 'none',
+                            marginTop: 'auto', 
+                            outline: 'none',
+                            boxShadow: '1px',
+                        }}
             >
               Sign In
             </button>

@@ -297,6 +297,16 @@ const AdminDashboardPage: React.FC = () => {
   }, [fetchComplaintsData]);
 
 
+  // --- Event Handler Type Fix ---
+  const handlePieEnter = (_: any, index: number) => {
+    setActiveIndex(index);
+  };
+
+  const handlePieLeave = () => {
+    setActiveIndex(-1);
+  };
+
+
   return (
     <AdminLayout>
           {/* --- MAIN DASHBOARD AREA --- */}
@@ -323,36 +333,63 @@ const AdminDashboardPage: React.FC = () => {
                 
                 {/* Period Filter */}
                 <TextField
-    select
-    size="small"
-    label="Period" 
-    value={timePeriod} // Use filterPeriod state
-    onChange={(e) => setTimePeriod(e.target.value)} // Use setFilterPeriod handler
-    sx={{ 
-      ...purpleInputSx, // Apply the defined styles here
-      width: '160px', 
-      flexShrink: 0      
-    }} 
->
-    {timePeriodOptions.map((option) => (
-        <MenuItem 
-            key={option.value} 
-            value={option.value} 
-            // Apply conditional styling here
-            sx={{
-                fontSize: '14px',
-                fontWeight: option.value === timePeriod ? 'bold' : 'normal', // Bolding the selected item
-                // Optional: Highlight background color for clarity when selected
-                backgroundColor: option.value === timePeriod ? grey[200] : 'inherit',
-                '&:hover': {
-                    backgroundColor: grey[100],
-                }
-            }}
-        >
-            {option.label}
-        </MenuItem>
-    ))}
-</TextField>
+                    select
+                    size="small"
+                    label="Period" 
+                    value={timePeriod}
+                    onChange={(e) => setTimePeriod(e.target.value)}
+                    sx={{ 
+                        // Note: purpleInputSx needs VAR_PURPLE to be a valid CSS value/variable
+                        ...purpleInputSx, 
+                        width: '160px', 
+                        flexShrink: 0,
+                        
+                        // Added missing styles from previous fix that were needed to fully style the TextField
+                        '& .MuiOutlinedInput-root': {
+                            padding: '0 8px', 
+                            borderRadius: '50px', 
+                            height: '40px', 
+                            fontSize: '14px',
+                            color: VAR_BLACK,
+                            fontWeight: 400, 
+                            '&.Mui-focused fieldset': {
+                                borderColor: VAR_PURPLE, 
+                            },
+                        },
+                        '& .MuiInputLabel-root': { 
+                            transform: 'translate(14px, 10px) scale(1)', 
+                            fontSize: '14px' 
+                        },
+                        '& .MuiInputLabel-root.MuiInputLabel-shrink': {
+                            transform: 'translate(14px, -9px) scale(0.75)', 
+                        },
+                        '& .MuiInputLabel-root.Mui-focused': {
+                            color: VAR_PURPLE, 
+                        },
+                        '& .MuiOutlinedInput-notchedOutline': {
+                            borderColor: grey[300], 
+                        }
+                    }} 
+                >
+                    {timePeriodOptions.map((option) => (
+                        <MenuItem 
+                            key={option.value} 
+                            value={option.value} 
+                            // Apply conditional styling here
+                            sx={{
+                                fontSize: '14px',
+                                fontWeight: option.value === timePeriod ? 'bold' : 'normal', // Bolding the selected item
+                                // Optional: Highlight background color for clarity when selected
+                                backgroundColor: option.value === timePeriod ? grey[200] : 'inherit',
+                                '&:hover': {
+                                    backgroundColor: grey[100],
+                                }
+                            }}
+                        >
+                            {option.label}
+                        </MenuItem>
+                    ))}
+                </TextField>
 
               </Box>
 
@@ -445,7 +482,8 @@ const AdminDashboardPage: React.FC = () => {
                           <CardContent sx={{ pt: 0 }}>
                               <Box sx={{ height: 260 }}> 
                                   <ResponsiveContainer width="100%" height="100%">
-                                      <PieChart onMouseEnter={(_, index) => setActiveIndex(index)} onMouseLeave={() => setActiveIndex(-1)}>
+                                      {/* FIX 1: Use dedicated handlers for PieChart events to ensure correct typing */}
+                                      <PieChart onMouseEnter={handlePieEnter} onMouseLeave={handlePieLeave}>
                                           <Pie
                                               data={pieChartData}
                                               dataKey="value"
@@ -457,7 +495,8 @@ const AdminDashboardPage: React.FC = () => {
                                               fill="#8884d8"
                                               label={renderCustomizedLabel}
                                               labelLine={false}
-                                              activeIndex={activeIndex}
+                                              // FIX 2: This property is correctly placed here in the Pie component
+                                              activeIndex={activeIndex} 
                                               activeShape={renderActiveShape}
                                           >
                                               {pieChartData.map((entry, index) => (

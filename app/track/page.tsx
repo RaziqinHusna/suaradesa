@@ -763,6 +763,7 @@ const TrackPage: React.FC = () => {
                   bgcolor: '#491d74', 
                   borderRadius: '50px', 
                   textTransform: 'none',
+                  '&:hover': { backgroundColor: '#371554' }
                 }}
               >
                 Apply

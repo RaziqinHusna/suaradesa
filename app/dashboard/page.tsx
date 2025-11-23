@@ -525,7 +525,7 @@ const sortedComplaints = [...filteredComplaints];
                 size="small"
                 value={tempFilterCategory}
                 onChange={(e) => setTempFilterCategory(e.target.value)}
-                sx={{ ...filterInputSx, width: '100%' }}
+                sx={{ ...purpleInputSx, width: '100%' }}
               >
                 {categories.map((option) => (
                 <MenuItem key={option.value} value={option.value} sx={filterMenuItemSx}>
@@ -540,7 +540,7 @@ const sortedComplaints = [...filteredComplaints];
                 size="small"
                 value={tempSortOrder}
                 onChange={(e) => setTempSortOrder(e.target.value)}
-                sx={{ ...filterInputSx, width: '100%' }}
+                sx={{ ...purpleInputSx, width: '100%' }}
               >
                 {sortOptions.map((option) => (
                   <MenuItem key={option.value} value={option.value} sx={filterMenuItemSx}>

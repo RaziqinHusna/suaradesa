@@ -378,7 +378,7 @@ const AdminDashboardPage: React.FC = () => {
                             // Apply conditional styling here
                             sx={{
                                 fontSize: '14px',
-                                fontWeight: option.value === timePeriod ? 'bold' : 'normal', // Bolding the selected item
+                                
                                 // Optional: Highlight background color for clarity when selected
                                 backgroundColor: option.value === timePeriod ? grey[200] : 'inherit',
                                 '&:hover': {

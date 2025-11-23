@@ -293,10 +293,10 @@ const AdminDashboardPage: React.FC = () => {
                       sx={{
                         display: 'flex', 
                         flexDirection: 'column', 
-                        height: '100%', 
+                        height: 'auto', 
                         width: '100%',
                         maxWidth: '100%',
-                        mt: 0.75, // Spacing consistency with TrackPage
+                        mt: 0.75, 
                       }}
                       >
               {/* --- HEADER ROW --- */}
@@ -371,14 +371,19 @@ const AdminDashboardPage: React.FC = () => {
 
               {/* --- MAIN GRID LAYOUT --- */}
               <Grid container spacing={2} sx={{ 
-                // Mobile: Auto height to allow stacking. Desktop: Fill remaining space.
-                height: { xs: 'auto', md: 'calc(100% - 50px)' },
-                overflow: { xs: 'visible', md: 'hidden' }
+                height: 'auto',
+                overflow: 'visible' 
               }}>
 
                 {/* === LEFT COLUMN (50%) === */}
-                <Grid size={{ xs: 12, md: 6 }} sx={{ height: { xs: 'auto', md: '100%' }, display: 'flex', flexDirection: 'column' }}>
-                   <Stack spacing={2} sx={{ height: '100%' }}>
+                <Grid size={{ xs: 12, md: 6 }} sx={{ 
+                    height: 'auto', 
+                    display: 'flex', 
+                    flexDirection: 'column' 
+                }}>
+                   <Stack spacing={2} sx={{ 
+                       height: 'auto', 
+                    }}>
 
                       {/* 1. KPI CARDS (Nested Grid) */}
                       {isDataLoading ? (
@@ -441,9 +446,8 @@ const AdminDashboardPage: React.FC = () => {
                       {/* 2. PIE CHART (Category) */}
                       <Card sx={{ 
                         borderRadius: '25px', 
-                        // On mobile, set a fixed height. On desktop, fill remaining space (flex: 1)
-                        height: { xs: '340px', md: 'auto' }, 
-                        flex: { md: 1 },
+                        height: { xs: '340px', md: '340px' }, 
+                        flex: { md: 'none' }, 
                         background: VAR_WHITE, 
                         boxShadow: '0 4px 4px rgba(0, 0, 0, 0.05)',
                         border: `1px solid ${grey[300]}`, 
@@ -486,21 +490,29 @@ const AdminDashboardPage: React.FC = () => {
 
 
                 {/* === RIGHT COLUMN (50%) - HIGH POPULARITY === */}
-                <Grid key="right-col" size={{ xs: 12, md: 6 }} sx={{ height: { xs: 'auto', md: '100%' } }}>
+                <Grid key="right-col" size={{ xs: 12, md: 6,}} sx={{ 
+                    height: 'auto',
+                    marginBottom: '20px'
+                }}>
                     <Card sx={{ 
                       borderRadius: '25px', 
-                      // Mobile: Fixed reasonable height. Desktop: 100% to match left column.
-                      height: { xs: '600px', md: '100%' }, 
+                      // RESPONSIVE HEIGHT: Auto on mobile, 570px on desktop
+                      height: { xs: 'auto', md: '570px' }, 
                       background: VAR_WHITE, 
                       boxShadow: '0 4px 4px rgba(0, 0, 0, 0.05)',
                       border: `1px solid ${grey[300]}`, 
-                      display: 'flex',
-                      flexDirection: 'column'
+                      display: 'flex', 
+                      flexDirection: 'column' 
                     }}>
                         <Box sx={{ px: 3, pt: 3, pb: 0 }}>
                             <h2 style={{ margin: 0 }}>High Popularity</h2>
                         </Box>
-                        <CardContent sx={{ pt: 2, overflowY: 'auto', flex: 1 }}> 
+                        {/* RESPONSIVE SCROLLING: Auto overflow and flex: 1 only on desktop */}
+                        <CardContent sx={{ 
+                            pt: 2, 
+                            overflowY: { xs: 'visible', md: 'auto' }, // Internal scroll on desktop
+                            flex: { xs: 'none', md: 1 } // Fill remaining space on desktop
+                        }}> 
                              {isDataLoading ? (
                                 <Box sx={{ display: 'flex', justifyContent: 'center', pt: 5 }}>
                                   <CircularProgress sx={{ color: VAR_PURPLE }} />

@@ -421,35 +421,7 @@ const handleConfirmChange = async () => {
 
   // Define columns for DataGrid
   const columns: GridColDef[] = isMobile ? [
-   { field: 'tech_image_url', headerName: 'Profile', flex: 0.5, width: 50, renderCell: (params) => (
-      <div style={{
-        width: 30,
-        height: 30,
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        overflow: 'hidden',
-        borderRadius: '50%',
-        padding: 2, 
-        boxSizing: 'border-box',
-        backgroundColor: 'white', 
-
-      }}>
-        <img
-          src={params.value}
-          alt={params.row.tech_name}
-          style={{
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            borderRadius: '50%',
-
-          }}
-        />
-      </div>
-    )},
     { field: 'tech_name', headerName: 'Full Name', flex: 1, display: 'flex', width: '100%',  alignItems: 'center', overflow: 'hidden' },
-    { field: 'staff_id', headerName: 'Staff ID', flex: 0.8, display: 'flex', width: '100%', alignItems: 'center', overflow: 'hidden' },
     { field: 'specialization', headerName: 'Specialization', flex: 1, display: 'flex', width: '100%', alignItems: 'center', overflow: 'hidden' },
     {
       field: 'availability',
@@ -457,13 +429,16 @@ const handleConfirmChange = async () => {
       width: 90, flex: 1, display: 'flex',  alignItems: 'center', overflow: 'hidden', justifyContent: 'center',
       renderCell: (params: GridRenderCellParams) => {
         const isHovered = hoveredRowId === params.row.staff_id;
-        const backgroundColor = isHovered
-          ? (params.row.availability ?  '#A8E6A1' : '#F7A8A8')
-          : 'transparent';
+        const isAvailable = params.row.availability;
+
+        // Define background colors
+        const bgColor = isAvailable ? '#E8F5E9' : '#FFEBEE'; // Green / Red
+        const hoverColor = isAvailable ? '#cedecfff' : '#d3bbbfff'; // Darker shades
+
+        const backgroundColor = isHovered ? hoverColor : bgColor;
 
         return (
           <Button
-            variant="outlined"
             size="small"
             onClick={() => handleToggleAvailability(params.row)}
             color={params.row.availability ? 'success' : 'error'}
@@ -478,7 +453,12 @@ const handleConfirmChange = async () => {
               whiteSpace: 'nowrap', // Keep text on one line
               overflow: 'hidden',   // Hide overflow
               textOverflow: 'ellipsis',
-              display: 'flex'
+              display: 'flex',
+              fontWeight: 'bold',
+              justifyContent: 'center',
+              alignItems: 'center',
+              textTransform: 'none',
+              padding: '2px 5px'
             }}
           >
             {params.row.availability ? 'Available' : 'Unavailable'}
@@ -552,13 +532,16 @@ const handleConfirmChange = async () => {
       width: 130, flex: 1, display: 'flex',  alignItems: 'center', overflow: 'hidden', justifyContent: 'center',
       renderCell: (params: GridRenderCellParams) => {
         const isHovered = hoveredRowId === params.row.staff_id;
-        const backgroundColor = isHovered
-          ? (params.row.availability ? '#A8E6A1' : '#F7A8A8')
-          : 'transparent';
+        const isAvailable = params.row.availability;
+
+        // Define background colors
+        const bgColor = isAvailable ? '#E8F5E9' : '#FFEBEE'; // Green / Red
+        const hoverColor = isAvailable ? '#cedecfff' : '#d3bbbfff'; // Darker shades
+
+        const backgroundColor = isHovered ? hoverColor : bgColor;
 
         return (
           <Button
-            variant="outlined"
             size="small"
             onClick={() => handleToggleAvailability(params.row)}
             color={params.row.availability ? 'success' : 'error'}
@@ -567,13 +550,18 @@ const handleConfirmChange = async () => {
             style={{
               backgroundColor: backgroundColor,
               transition: 'background-color 0.3s',
-              fontSize: '12px',
               borderRadius: '50px',
+              fontSize: '12px',
               flex: 1,
               whiteSpace: 'nowrap', // Keep text on one line
               overflow: 'hidden',   // Hide overflow
               textOverflow: 'ellipsis',
-              display: 'flex'
+              display: 'flex',
+              fontWeight: 'bold',
+              justifyContent: 'center',
+              alignItems: 'center',
+              textTransform: 'none',
+              padding: '2px 5px'
             }}
           >
             {params.row.availability ? 'Available' : 'Unavailable'}

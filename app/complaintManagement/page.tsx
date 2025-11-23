@@ -322,7 +322,6 @@ const ComplaintManagementPage: React.FC = () => {
     '&.Mui-selected': {
       backgroundColor: 'rgba(0, 0, 0, 0.08) !important', 
       color: 'black',
-      fontWeight: 'bold', 
       '&:hover': {
         backgroundColor: 'rgba(0, 0, 0, 0.12) !important', 
       },
@@ -744,7 +743,6 @@ const ComplaintManagementPage: React.FC = () => {
                           value={option.value} 
                           sx={{ 
                               ...grayMenuItemSx,
-                              fontWeight: option.value === filterPeriod ? 'bold' : 'normal',
                           }}
                       >
                         {option.label}
@@ -769,7 +767,6 @@ const ComplaintManagementPage: React.FC = () => {
                           value={option.value} 
                           sx={{
                             ...grayMenuItemSx,
-                            fontWeight: option.value === filterCategory ? 'bold' : 'normal',
                           }}
                       >
                         {option.label}
@@ -794,7 +791,6 @@ const ComplaintManagementPage: React.FC = () => {
                           value={option.value} 
                           sx={{
                             ...grayMenuItemSx,
-                            fontWeight: option.value === filterStatus ? 'bold' : 'normal',
                           }}
                       >
                         {option.label}
@@ -1245,7 +1241,6 @@ const ComplaintManagementPage: React.FC = () => {
                     value={option.value} 
                     sx={{
                         ...grayMenuItemSx,
-                        fontWeight: option.value === tempFilterPeriod ? 'bold' : 'normal',
                     }}
                 >
                     {option.label}
@@ -1266,7 +1261,6 @@ const ComplaintManagementPage: React.FC = () => {
                     value={option.value} 
                     sx={{
                         ...grayMenuItemSx,
-                        fontWeight: option.value === tempFilterCategory ? 'bold' : 'normal',
                     }}
                 >
                   {option.label}
@@ -1287,7 +1281,6 @@ const ComplaintManagementPage: React.FC = () => {
                     value={option.value} 
                     sx={{
                         ...grayMenuItemSx,
-                        fontWeight: option.value === tempFilterStatus ? 'bold' : 'normal',
                     }}
                 >
                   {option.label}

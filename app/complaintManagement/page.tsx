@@ -29,6 +29,13 @@ import { supabase } from '../../lib/supabaseClient';
 import moment from 'moment';
 import AdminLayout from '@/components/adminLayout';
 import StatusChip from '@/components/statusButton'; 
+import { grey } from '@mui/material/colors'; // Added for custom styles
+
+// --- CSS COLOR VARIABLES ---
+const VAR_PURPLE = '#491d74'; 
+const VAR_YELLOW = '#FBDD50'; 
+const VAR_WHITE = 'white';
+const VAR_BLACK = 'black'; 
 
 // --- DEFINING THE ITEM COMPONENT ---
 const Item = styled(Paper)(({ theme }) => ({
@@ -286,11 +293,11 @@ const ComplaintManagementPage: React.FC = () => {
     '& .MuiOutlinedInput-root': {
       borderRadius: '50px', 
       '&.Mui-focused fieldset': {
-        borderColor: '#491d74 !important', 
+        borderColor: `${VAR_PURPLE} !important`, 
       },
     },
     '& .MuiInputLabel-root.Mui-focused': {
-      color: '#491d74 !important', 
+      color: `${VAR_PURPLE} !important`, 
     }
   };
 
@@ -298,14 +305,14 @@ const ComplaintManagementPage: React.FC = () => {
   const dialogInputSx = {
     '& .MuiOutlinedInput-root': {
       '&:hover fieldset': {
-        borderColor: '#491d74 !important', // Purple on hover
+        borderColor: `${VAR_PURPLE} !important`, // Purple on hover
       },
       '&.Mui-focused fieldset': {
-        borderColor: '#491d74 !important', // Purple on focus
+        borderColor: `${VAR_PURPLE} !important`, // Purple on focus
       },
     },
     '& .MuiInputLabel-root.Mui-focused': {
-      color: '#491d74 !important', // Purple label
+      color: `${VAR_PURPLE} !important`, // Purple label
     }
   };
 
@@ -314,6 +321,7 @@ const ComplaintManagementPage: React.FC = () => {
     '&.Mui-selected': {
       backgroundColor: 'rgba(0, 0, 0, 0.08) !important', // Gray background for selected
       color: 'black',
+      fontWeight: 'bold', // Added for previous request: make it bold when clicked/selected
       '&:hover': {
         backgroundColor: 'rgba(0, 0, 0, 0.12) !important', // Darker gray on hover
       },
@@ -417,7 +425,7 @@ const ComplaintManagementPage: React.FC = () => {
   const technicianMap = new Map(technicians.map(tech => [String(tech.id), tech.tech_name]));
 
 
-  // --- COLUMNS DEFINITION ---
+  // --- COLUMNS DEFINITION (UNCHANGED) ---
   let columns: GridColDef[] = [];
 
   // 1. MOBILE COLUMNS (<768px)
@@ -644,10 +652,10 @@ const ComplaintManagementPage: React.FC = () => {
                     color: 'grey.600',
                     
                     '&.Mui-selected, &.Mui-selected:hover': { 
-                      backgroundColor: '#FBDD50', 
-                      color: '#000 !important', 
-                      borderColor: '#FBDD50 !important', 
-                      borderLeft: '1px solid #FBDD50 !important', 
+                      backgroundColor: VAR_YELLOW, 
+                      color: `${VAR_BLACK} !important`, 
+                      borderColor: `${VAR_YELLOW} !important`, 
+                      borderLeft: `1px solid ${VAR_YELLOW} !important`, 
                       zIndex: 1, 
                     } 
                   }}
@@ -665,10 +673,10 @@ const ComplaintManagementPage: React.FC = () => {
                     color: 'grey.600',
 
                     '&.Mui-selected, &.Mui-selected:hover': { 
-                      backgroundColor: '#FBDD50', 
-                      color: '#000', 
-                      borderColor: '#FBDD50', 
-                      borderLeft: '1px solid #FBDD50',
+                      backgroundColor: VAR_YELLOW, 
+                      color: VAR_BLACK, 
+                      borderColor: VAR_YELLOW, 
+                      borderLeft: `1px solid ${VAR_YELLOW}`,
                       zIndex: 1,
                     } 
                   }}
@@ -730,7 +738,14 @@ const ComplaintManagementPage: React.FC = () => {
                     }} 
                   >
                     {periodOptions.map((option) => (
-                      <MenuItem key={option.value} value={option.value} sx={grayMenuItemSx}>
+                      <MenuItem 
+                          key={option.value} 
+                          value={option.value} 
+                          sx={{ 
+                              ...grayMenuItemSx,
+                              fontWeight: option.value === filterPeriod ? 'bold' : 'normal',
+                          }}
+                      >
                         {option.label}
                       </MenuItem>
                     ))}
@@ -748,7 +763,14 @@ const ComplaintManagementPage: React.FC = () => {
                     }} 
                   >
                     {categoryOptions.map((option) => (
-                      <MenuItem key={option.value} value={option.value} sx={grayMenuItemSx}>
+                      <MenuItem 
+                          key={option.value} 
+                          value={option.value} 
+                          sx={{
+                            ...grayMenuItemSx,
+                            fontWeight: option.value === filterCategory ? 'bold' : 'normal',
+                          }}
+                      >
                         {option.label}
                       </MenuItem>
                     ))}
@@ -766,7 +788,14 @@ const ComplaintManagementPage: React.FC = () => {
                     }} 
                   >
                     {statusOptions.map((option) => (
-                      <MenuItem key={option.value} value={option.value} sx={grayMenuItemSx}>
+                      <MenuItem 
+                          key={option.value} 
+                          value={option.value} 
+                          sx={{
+                            ...grayMenuItemSx,
+                            fontWeight: option.value === filterStatus ? 'bold' : 'normal',
+                          }}
+                      >
                         {option.label}
                       </MenuItem>
                     ))}
@@ -783,8 +812,8 @@ const ComplaintManagementPage: React.FC = () => {
                       sx={{
                         borderRadius: '50px', 
                         height: '40px', 
-                        backgroundColor: '#491d74', 
-                        color: '#FFFFFF', 
+                        backgroundColor: VAR_PURPLE, 
+                        color: VAR_WHITE, 
                         fontSize: '16px',
                         textTransform: 'none', 
                         whiteSpace: 'nowrap', 
@@ -808,8 +837,8 @@ const ComplaintManagementPage: React.FC = () => {
                           height: 40,
                           width: 40,
                           flexShrink: 0, 
-                          backgroundColor: '#491d74', 
-                          color: '#FFFFFF', 
+                          backgroundColor: VAR_PURPLE, 
+                          color: VAR_WHITE, 
                           '&:hover': {
                             backgroundColor: '#371554' 
                           }
@@ -871,8 +900,8 @@ const ComplaintManagementPage: React.FC = () => {
                         height: 40,
                         width: 40,
                         flexShrink: 0, 
-                        backgroundColor: '#491d74', 
-                        color: '#FFFFFF', 
+                        backgroundColor: VAR_PURPLE, 
+                        color: VAR_WHITE, 
                         '&:hover': {
                           backgroundColor: '#371554' 
                         }
@@ -886,7 +915,7 @@ const ComplaintManagementPage: React.FC = () => {
               )}
             </Box>
 
-            {/* DataGrid Container */}
+            {/* DataGrid Container (UNCHANGED) */}
             <Box 
               sx={{ 
                 flex: 1, 
@@ -1021,11 +1050,19 @@ const ComplaintManagementPage: React.FC = () => {
                     sx={dialogInputSx} 
                 />
                 
+                {/* FIX: Ensure the value is always defined (string) to prevent controlled/uncontrolled error */}
                 <TextField
                     label={visibility === 'public' ? "Popularity" : "Priority"}
                     fullWidth
                     margin="normal"
-                    value={visibility === 'public' ? selectedComplaint?.complaint_upvote : (selectedComplaint?.complaint_priority || 'N/A')}
+                    value={
+                        selectedComplaint
+                            ? (visibility === 'public' 
+                                ? String(selectedComplaint.complaint_upvote ?? 0) // Ensures string value for popularity
+                                : (selectedComplaint.complaint_priority || 'N/A') // Ensures string value for priority
+                            )
+                            : '' // Returns empty string when dialog is closed (selectedComplaint is null)
+                    }
                     InputProps={{ readOnly: true }}
                     sx={dialogInputSx} 
                 />
@@ -1157,8 +1194,8 @@ const ComplaintManagementPage: React.FC = () => {
           <Button 
             onClick={handleUpdateComplaint} 
             sx={{ 
-                backgroundColor: '#491d74', 
-                color: '#FFFFFF', 
+                backgroundColor: VAR_PURPLE, 
+                color: VAR_WHITE, 
                 paddingLeft: '32px', 
                 paddingRight: '32px', 
                 textTransform: 'none',
@@ -1190,7 +1227,14 @@ const ComplaintManagementPage: React.FC = () => {
               sx={{ ...purpleInputSx, width: '100%' }}
             >
               {periodOptions.map((option) => (
-                <MenuItem key={option.value} value={option.value} sx={grayMenuItemSx}>
+                <MenuItem 
+                    key={option.value} 
+                    value={option.value} 
+                    sx={{
+                        ...grayMenuItemSx,
+                        fontWeight: option.value === tempFilterPeriod ? 'bold' : 'normal',
+                    }}
+                >
                     {option.label}
                 </MenuItem>
               ))}
@@ -1204,7 +1248,14 @@ const ComplaintManagementPage: React.FC = () => {
               sx={{ ...purpleInputSx, width: '100%' }}
             >
               {categoryOptions.map((option) => (
-                <MenuItem key={option.value} value={option.value} sx={grayMenuItemSx}>
+                <MenuItem 
+                    key={option.value} 
+                    value={option.value} 
+                    sx={{
+                        ...grayMenuItemSx,
+                        fontWeight: option.value === tempFilterCategory ? 'bold' : 'normal',
+                    }}
+                >
                   {option.label}
                 </MenuItem>
               ))}
@@ -1218,7 +1269,14 @@ const ComplaintManagementPage: React.FC = () => {
               sx={{ ...purpleInputSx, width: '100%' }}
             >
               {statusOptions.map((option) => (
-                <MenuItem key={option.value} value={option.value} sx={grayMenuItemSx}>
+                <MenuItem 
+                    key={option.value} 
+                    value={option.value} 
+                    sx={{
+                        ...grayMenuItemSx,
+                        fontWeight: option.value === tempFilterStatus ? 'bold' : 'normal',
+                    }}
+                >
                   {option.label}
                 </MenuItem>
               ))}
@@ -1239,9 +1297,13 @@ const ComplaintManagementPage: React.FC = () => {
                 onClick={handleApplyFilter} 
                 variant="contained" 
                 sx={{ 
-                    bgcolor: '#491d74', 
+                    bgcolor: VAR_PURPLE, 
                     borderRadius: '50px', 
                     textTransform: 'none',
+                    color: VAR_WHITE,
+                    '&:hover': {
+                      backgroundColor: '#371554' 
+                    }
                 }}
                 >
                 Apply

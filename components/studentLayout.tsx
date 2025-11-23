@@ -7,7 +7,7 @@ import {
   FaBars, FaUserCircle, FaBell, FaSignOutAlt, FaTachometerAlt, 
   FaPlus, FaClipboardList, FaKey, FaArrowLeft
 } from 'react-icons/fa';
-import { TextField } from '@mui/material';
+import { TextField, Button } from '@mui/material'; 
 
 interface StudentLayoutProps {
   children: ReactNode;
@@ -73,9 +73,9 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
   }, []);
 
   // --- Styles ---
-  // Updated marginBottom to 20px to increase distance between fields
   const inputSx = {
     '& .MuiOutlinedInput-root': {
+      borderRadius: '35px', 
       '&:hover fieldset': {
         borderColor: '#B0B0B0', 
       },
@@ -86,7 +86,7 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
     '& .MuiInputLabel-root.Mui-focused': {
       color: '#491d74', 
     },
-    marginBottom: '20px', // Increased distance here
+    marginBottom: '20px', 
     backgroundColor: 'white'
   };
 
@@ -126,7 +126,10 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
           onClick={() => { if (isMobile) toggleSidebar(); }}
         />
         
+        {/* Right Side Icons Container */}
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '15px' }}>
+          
+          {/* 1. Notification Bell */}
           <FaBell 
             size={26} 
             style={{ cursor: 'pointer', color: hoveredIcon === 'bell' ? '#ccc' : 'white' }} 
@@ -135,7 +138,7 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
             onClick={() => router.push('/notification')} 
           />
           
-          {/* --- PROFILE ICON & POPUP --- */}
+          {/* 2. Profile Icon & Popup */}
           <div style={{ position: 'relative' }} ref={profileMenuRef}>
             <FaUserCircle 
               size={26} 
@@ -154,7 +157,7 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
                 style={{
                   position: 'absolute',
                   top: '45px',
-                  right: '0',
+                  right: '0', // Align dropdown right edge to the profile icon
                   backgroundColor: 'white',
                   borderRadius: '12px',
                   boxShadow: '0 4px 20px rgba(0,0,0,0.15)',
@@ -173,7 +176,6 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
                         <p style={{ fontSize: '12px', color: '#666', margin: 0 }}>student@student.usm.my</p>
                     </div>
 
-                    {/* My Profile Button - Switches to Edit Mode */}
                     <button
                       onClick={() => setMenuMode('edit')} 
                       style={{
@@ -196,7 +198,6 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
                       <FaUserCircle size={14} /> My Profile
                     </button>
 
-                    {/* Change Password Button */}
                     <button
                       onClick={() => router.push('/studentSetting/password')} 
                       style={{
@@ -219,7 +220,6 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
                       <FaKey size={14} /> Change Password
                     </button>
 
-                    {/* Sign Out Button */}
                     <button
                       onClick={() => router.push('/')}
                       style={{
@@ -289,39 +289,42 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
                       sx={inputSx}
                     />
 
-                    <button
+                    <Button
                       onClick={() => {
-                        // Handle Save Logic Here
                         setMenuMode('main');
                       }}
-                      style={{
-                        width: '100%',
-                        padding: '10px',
+                      variant="contained"
+                      fullWidth
+                      sx={{
                         backgroundColor: '#491d74',
                         color: 'white',
-                        border: 'none',
                         borderRadius: '50px',
-                        cursor: 'pointer',
+                        textTransform: 'none',
                         fontWeight: 'bold',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        marginTop: '5px'
+                        marginTop: '5px',
+                        padding: '10px',
+                        boxShadow: 'none',
+                        '&:hover': {
+                          backgroundColor: '#371554' 
+                        }
                       }}
                     >
                       Save Changes
-                    </button>
+                    </Button>
                   </div>
                 )}
               </div>
             )}
           </div>
+
+          {/* 3. USM Logo - Positioned at the far right edge */}
           <img
-          src="/usm_logo.png"
-          alt="Logo"
-          className="h-9 w-auto"
-          
-        />
+            src="/usm_logo.png"
+            alt="USM Logo"
+            className="h-9 w-auto"
+            style={{ height: '36px', width: 'auto' }} 
+          />
+
         </div>
       </header>
 

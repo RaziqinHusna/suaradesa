@@ -29,7 +29,7 @@ import { supabase } from '../../lib/supabaseClient';
 import moment from 'moment';
 import AdminLayout from '@/components/adminLayout';
 import StatusChip from '@/components/statusButton'; 
-import { grey } from '@mui/material/colors'; // Added for custom styles
+import { grey } from '@mui/material/colors'; 
 
 // --- CSS COLOR VARIABLES ---
 const VAR_PURPLE = '#491d74'; 
@@ -291,7 +291,7 @@ const ComplaintManagementPage: React.FC = () => {
   // 1. Circular + Purple (For Filter Toolbar inputs only)
   const purpleInputSx = {
     '& .MuiOutlinedInput-root': {
-      borderRadius: '50px', 
+      borderRadius: '35px', 
       '&.Mui-focused fieldset': {
         borderColor: `${VAR_PURPLE} !important`, 
       },
@@ -301,9 +301,10 @@ const ComplaintManagementPage: React.FC = () => {
     }
   };
 
-  // 2. Dialog Inputs (Purple Focus)
+  // 2. Dialog Inputs (Purple Focus + 50px Radius)
   const dialogInputSx = {
     '& .MuiOutlinedInput-root': {
+      borderRadius: '30px', 
       '&:hover fieldset': {
         borderColor: `${VAR_PURPLE} !important`, // Purple on hover
       },
@@ -319,10 +320,10 @@ const ComplaintManagementPage: React.FC = () => {
   // 3. Menu Items (Gray Selected)
   const grayMenuItemSx = {
     '&.Mui-selected': {
-      backgroundColor: 'rgba(0, 0, 0, 0.08) !important', // Gray background for selected
+      backgroundColor: 'rgba(0, 0, 0, 0.08) !important', 
       color: 'black',
       '&:hover': {
-        backgroundColor: 'rgba(0, 0, 0, 0.12) !important', // Darker gray on hover
+        backgroundColor: 'rgba(0, 0, 0, 0.12) !important', 
       },
     },
   };
@@ -424,7 +425,7 @@ const ComplaintManagementPage: React.FC = () => {
   const technicianMap = new Map(technicians.map(tech => [String(tech.id), tech.tech_name]));
 
 
-  // --- COLUMNS DEFINITION (UNCHANGED) ---
+  // --- COLUMNS DEFINITION ---
   let columns: GridColDef[] = [];
 
   // 1. MOBILE COLUMNS (<768px)
@@ -911,7 +912,7 @@ const ComplaintManagementPage: React.FC = () => {
               )}
             </Box>
 
-            {/* DataGrid Container (UNCHANGED) */}
+            {/* DataGrid Container */}
             <Box 
               sx={{ 
                 flex: 1, 
@@ -1014,6 +1015,7 @@ const ComplaintManagementPage: React.FC = () => {
                   label="Complaint Title"
                   fullWidth
                   margin="normal"
+                  size="small"
                   value={selectedComplaint?.complaint_title || ''}
                   InputProps={{ readOnly: true }}
                   sx={dialogInputSx} 
@@ -1023,6 +1025,7 @@ const ComplaintManagementPage: React.FC = () => {
                     label="Category"
                     fullWidth
                     margin="normal"
+                    size="small"
                     value={selectedComplaint?.complaint_category || ''}
                     InputProps={{ readOnly: true }}
                     sx={dialogInputSx} 
@@ -1032,6 +1035,7 @@ const ComplaintManagementPage: React.FC = () => {
                     label="Location"
                     fullWidth
                     margin="normal"
+                    size="small"
                     value={selectedComplaint?.complaint_location || ''}
                     InputProps={{ readOnly: true }}
                     sx={dialogInputSx} 
@@ -1041,6 +1045,7 @@ const ComplaintManagementPage: React.FC = () => {
                     label="Date Submitted"
                     fullWidth
                     margin="normal"
+                    size="small"
                     value={selectedComplaint ? moment(selectedComplaint.created_at).format('LLL') : ''}
                     InputProps={{ readOnly: true }}
                     sx={dialogInputSx} 
@@ -1051,6 +1056,7 @@ const ComplaintManagementPage: React.FC = () => {
                     label={visibility === 'public' ? "Popularity" : "Priority"}
                     fullWidth
                     margin="normal"
+                    size="small"
                     value={
                         selectedComplaint
                             ? (visibility === 'public' 
@@ -1067,6 +1073,7 @@ const ComplaintManagementPage: React.FC = () => {
                   label="Description"
                   fullWidth
                   margin="normal"
+                  size="small"
                   multiline
                   rows={4}
                   value={selectedComplaint?.complaint_desc || 'No description provided.'}
@@ -1101,6 +1108,7 @@ const ComplaintManagementPage: React.FC = () => {
                     select
                     fullWidth
                     margin="normal"
+                    size="small"
                     label="Assign Technician"
                     value={selectedTech}
                     onChange={(e) => setSelectedTech(e.target.value)}
@@ -1116,6 +1124,7 @@ const ComplaintManagementPage: React.FC = () => {
                     select
                     fullWidth
                     margin="normal"
+                    size="small"
                     label="Update Status"
                     value={selectedStatus}
                     onChange={(e) => setSelectedStatus(e.target.value)}
@@ -1130,6 +1139,7 @@ const ComplaintManagementPage: React.FC = () => {
                   <TextField
                     fullWidth
                     margin="normal"
+                    size="small"
                     label="Reason for 'Stuck' Status"
                     value={stuckReason}
                     onChange={(e) => setStuckReason(e.target.value)}
@@ -1149,6 +1159,7 @@ const ComplaintManagementPage: React.FC = () => {
                     label="Name"
                     fullWidth
                     margin="normal"
+                    size="small"
                     value={studentInfo?.user_name || 'N/A'}
                     InputProps={{ readOnly: true }}
                     sx={dialogInputSx}
@@ -1157,6 +1168,7 @@ const ComplaintManagementPage: React.FC = () => {
                     label="Matric No"
                     fullWidth
                     margin="normal"
+                    size="small"
                     value={studentInfo?.user_matric || 'N/A'}
                     InputProps={{ readOnly: true }}
                     sx={dialogInputSx}
@@ -1165,6 +1177,7 @@ const ComplaintManagementPage: React.FC = () => {
                     label="Email"
                     fullWidth
                     margin="normal"
+                    size="small"
                     value={studentInfo?.user_email || 'N/A'}
                     InputProps={{ readOnly: true }}
                     sx={dialogInputSx}

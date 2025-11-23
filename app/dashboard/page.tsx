@@ -8,8 +8,10 @@ import { supabase } from '../../lib/supabaseClient';
 import { 
   Box, 
   useMediaQuery,
+  DialogTitle,
   IconButton,
   Button, 
+  Stack,
   Dialog, 
   DialogContent, 
   DialogActions, 
@@ -23,6 +25,8 @@ import {
 } from '@mui/material'; 
 import { grey } from '@mui/material/colors'; 
 import { DataGrid, GridRenderCellParams, GridColDef, GridSortModel } from '@mui/x-data-grid';
+import StudentLayout from '../../components/studentLayout'; 
+
 
 const categories = [
   { value: 'All', label: 'All' },  
@@ -52,6 +56,34 @@ const DashboardPage: React.FC = () => {
     const [hoveredIcon, setHoveredIcon] = React.useState<string | null>(null);
     
   
+    const purpleInputSx = {
+    '& .MuiOutlinedInput-root': {
+      borderRadius: '50px', 
+      '&.Mui-focused fieldset': {
+        borderColor: '#491d74 !important', 
+      },
+    },
+    '& .MuiInputLabel-root.Mui-focused': {
+      color: '#491d74 !important', 
+    }
+  };
+
+   const filterInputSx = {
+    '& .MuiOutlinedInput-root': {
+      borderRadius: '50px',
+      '&:hover fieldset': { borderColor: '#B0B0B0' },
+      '&.Mui-focused fieldset': { borderColor: '#491d74' },
+    },
+    '& .MuiInputLabel-root.Mui-focused': { color: '#491d74' },
+  };
+
+   const filterMenuItemSx = {
+    '&.Mui-selected': {
+        backgroundColor: '#e0e0e0 !important', 
+        '&:hover': { backgroundColor: '#d5d5d5 !important' }
+    },
+    '&:hover': { backgroundColor: '#f5f5f5' }
+  };
   
     // COPY THISS
     // Toggle sidebar on small screens
@@ -234,209 +266,7 @@ const sortedComplaints = [...filteredComplaints];
   }, []);
 
   return (
-    <>
-      {/* Header */}
-      <header
-        style={{
-          backgroundColor: '#491d74',
-          display: 'flex',
-          position: 'fixed',
-          top: 0,
-          height: 55,
-          width: '100%',
-          alignItems: 'center',
-          padding: '10px 20px',
-          zIndex: 1000,
-          
-          }}
-          className="w-full"
-           >
-                  {isMobile && (
-                    <div style={{ cursor: 'pointer', marginRight: '10px' }} onClick={toggleSidebar}>
-                      <FaBars size={20} color="white" style={{color: hoveredIcon === 'sidebar' ? '#ccc' : 'white', }} 
-                      onMouseEnter={() => setHoveredIcon('sidebar')}
-                      onMouseLeave={() => setHoveredIcon(null)}
-                    /> 
-                    </div>
-                  )}
-                  <img
-                    src="/logobw.png"
-                    alt="Logo"
-                    className="h-8 w-auto"
-                    style={{ cursor: 'pointer'}}
-                    onClick={() => {
-                      if (isMobile) toggleSidebar();
-                    }}
-                  />
-      
-      <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '15px' }}>
-        <div
-            style={{ cursor: 'pointer', color: 'white', fontSize: '10px' }}
-            onClick={() => router.push('/adminDashboard')}
-            >
-            Admin Page
-        </div>
-            <FaBell size={20} style={{ cursor: 'pointer', color: hoveredIcon === 'bell' ? '#ccc' : 'white' }} 
-              
-              onMouseEnter={() => setHoveredIcon('bell')}
-              onMouseLeave={() => setHoveredIcon(null)}
-              onClick={() => router.push('/notification')} />
-            <FaUserCircle size={20} style={{ cursor: 'pointer', color: hoveredIcon === 'profile' ? '#ccc' : 'white' }} 
-              onMouseEnter={() => setHoveredIcon('profile')}
-              onMouseLeave={() => setHoveredIcon(null)}
-              onClick={() => router.push('/profile')} />
-        </div>
-    </header>
-
-
-    {/* Container for sidebar and content */}
-      <div style={{ display: 'flex', minHeight: 'calc(100vh - 60px)', position: 'relative' }}>
-        {/* Sidebar */}
-        {(isSidebarOpen || !isMobile) && (
-          <div
-            style={{
-                position: isVerySmallScreen && isSidebarOpen ? 'fixed' : 'fixed', // keep fixed for small screens
-                top: `${headerHeight}px`,
-                left: isVerySmallScreen && isSidebarOpen ? 0 : 0,
-                width: isVerySmallScreen && isSidebarOpen ? '100%' : '250px',
-                height: isVerySmallScreen && isSidebarOpen ? 'calc(100vh - 60px)' : `calc(100vh - ${headerHeight}px)`,
-                backgroundColor: '#fff',
-                color: '#000',
-                paddingTop: '10px',
-                boxShadow: isVerySmallScreen && isSidebarOpen ? 'none' : '2px 0 5px rgba(0,0,0,0.1)',
-                overflowY: 'auto',
-                zIndex: 1000,
-            }}
-            >
-            {/* Top menu items */}
-            <div style={{ paddingBottom: '50px' }}> {/* Add bottom padding to avoid overlap with bottom menu */}
-                <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                <li
-                    style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                    backgroundColor: pathname === '/dashboard'
-                          ? '#491d74' // active page: purple background
-                          : hoveredMenuItem === 'Dashboard'
-                            ? '#e0e0e0' // hover: gray background
-                            : 'transparent',   
-                          color: pathname === '/dashboard' ? 'white' : 'black',                 
-                          fontWeight: pathname === '/dashboard' ? 'bold' : 'normal',
-                        }}
-                    onMouseEnter={() => setHoveredMenuItem('Dashboard')}
-                    onMouseLeave={() => setHoveredMenuItem(null)}
-                    onClick={() => router.push('/dashboard')}
-                >
-                    <FaTachometerAlt size={20} style={{ marginRight: '10px' }} /> Dashboard
-                </li>
-                <li
-                    style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                    backgroundColor: pathname === '/create'
-                          ? '#491d74' // active page: purple background
-                          : hoveredMenuItem === 'Create Complaint'
-                            ? '#e0e0e0' // hover: gray background
-                            : 'transparent',   
-                          color: pathname === '/create' ? 'white' : 'black',                 
-                          fontWeight: pathname === '/create' ? 'bold' : 'normal',
-                        }}
-                    onMouseEnter={() => setHoveredMenuItem('Create Complaint')}
-                    onMouseLeave={() => setHoveredMenuItem(null)}
-                    onClick={() => router.push('/create')}
-                >
-                    <FaPlus size={20} style={{ marginRight: '10px' }} /> Create Complaint
-                </li>
-                <li
-                    style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                    backgroundColor: pathname === '/track'
-                          ? '#491d74' // active page: purple background
-                          : hoveredMenuItem === 'Track Complaint'
-                            ? '#e0e0e0' // hover: gray background
-                            : 'transparent',   
-                          color: pathname === '/track' ? 'white' : 'black',                 
-                          fontWeight: pathname === '/track' ? 'bold' : 'normal',
-                        }}
-                    onMouseEnter={() => setHoveredMenuItem('Track Complaint')}
-                    onMouseLeave={() => setHoveredMenuItem(null)}
-                    onClick={() => router.push('/track')}
-                >
-                    <FaClipboardList size={20} style={{ marginRight: '10px' }} /> Track Complaint
-                </li>
-                <li
-                    style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                    backgroundColor: pathname === '/history'
-                          ? '#491d74' // active page: purple background
-                          : hoveredMenuItem === 'Complaint History'
-                            ? '#e0e0e0' // hover: gray background
-                            : 'transparent',   
-                          color: pathname === '/history' ? 'white' : 'black',                 
-                          fontWeight: pathname === '/history' ? 'bold' : 'normal',
-                        }}
-                    onMouseEnter={() => setHoveredMenuItem('Complaint History')}
-                    onMouseLeave={() => setHoveredMenuItem(null)}
-                    onClick={() => router.push('/history')}
-                >
-                    <FaHistory size={20} style={{ marginRight: '10px' }} /> Complaint History
-                </li>
-                </ul>
-            </div>
-
-            {/* Bottom menu items */}
-            <div
-                style={{
-                position: 'absolute',
-                bottom: '10px',
-                left: 0,
-                width: '250px',
-                padding: '0 15px',
-                }}
-            >
-                <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                <li
-                    style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                    backgroundColor: pathname === '/settings'
-                          ? '#491d74' // active page: purple background
-                          : hoveredMenuItem === 'Setting'
-                            ? '#e0e0e0' // hover: gray background
-                            : 'transparent',   
-                          color: pathname === '/settings' ? 'white' : 'black',                 
-                          fontWeight: pathname === '/settings' ? 'bold' : 'normal',
-                        }}
-                    onMouseEnter={() => setHoveredMenuItem('Setting')}
-                    onMouseLeave={() => setHoveredMenuItem(null)}
-                    onClick={() => router.push('/settings')}
-                >
-                    <FaCogs size={20} style={{ marginRight: '10px' }} /> Setting
-                </li>
-                <li
-                    style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center', color: 'red',
-                    backgroundColor:
-                            hoveredMenuItem === 'Logout'
-                            ? '#e0e0e0' // hover: gray background
-                            : 'transparent',   
-                         }}
-                    onMouseEnter={() => setHoveredMenuItem('Logout')}
-                    onMouseLeave={() => setHoveredMenuItem(null)}
-                    onClick={() => router.push('/')}
-                >
-                    <FaSignOutAlt size={20} style={{ marginRight: '10px' }} /> Logout
-                </li>
-                </ul>
-            </div>
-            </div>
-        )}
-
-        {/* Main Content */}
-        <div
-          style={{
-            padding: '20px 60px',
-            marginLeft: (isSidebarOpen || !isMobile) ? '250px' : '0',
-            marginTop: 60,
-            transition: 'margin-left 0.3s ease',
-            display: 'flex',
-            flexDirection: 'column',
-            height: 'calc(100vh - 60px)',
-            boxSizing: 'border-box',
-            flex: 1 
-          }}
-        >
+    <StudentLayout>
           <h1>Dashboard</h1>
 
           <Box
@@ -468,10 +298,9 @@ const sortedComplaints = [...filteredComplaints];
                   sx={{
                     flexGrow: 1,
                     minWidth: '200px',
+                    ...purpleInputSx,
                     borderRadius: '50px', // this affects the outer container
-                    '& .MuiOutlinedInput-root': {
-                      borderRadius: '50px', // ensure the input field itself is rounded
-                    }
+                    
                   }}
 
                 />
@@ -484,9 +313,8 @@ const sortedComplaints = [...filteredComplaints];
                   value={filterCategory}
                   onChange={(e) => setFilterCategory(e.target.value)}
                   sx={{ minWidth: 180, borderRadius: '50px',
-                    '& .MuiOutlinedInput-root': {
-                      borderRadius: '50px', // ensure the input field itself is rounded
-                    } }}
+                    ...purpleInputSx,
+                     }}
                 >
                   {categories.map((option) => (
                     <MenuItem key={option.value} value={option.value}>
@@ -502,9 +330,8 @@ const sortedComplaints = [...filteredComplaints];
                   value={sortOrder}
                   onChange={(e) => setSortOrder(e.target.value)}
                   sx={{ minWidth: 180, borderRadius: '50px',
-                    '& .MuiOutlinedInput-root': {
-                      borderRadius: '50px', // ensure the input field itself is rounded
-                    } }}
+                    ...purpleInputSx,
+                     }}
                 >
                   {sortOptions.map((option) => (
                     <MenuItem key={option.value} value={option.value}>
@@ -524,12 +351,15 @@ const sortedComplaints = [...filteredComplaints];
                   }}
                   startIcon={<FaUndo size={20} />}
                   sx={{
-                    borderRadius: '50px',
-                    height: '40px',
-                    backgroundColor: '#491d74',
-                    color: '#FFFFFF',
-                    textTransform: 'none',
-                    '&:hover': { backgroundColor: '#371554' },
+                    borderRadius: '50px', 
+                    height: '40px', 
+                    backgroundColor: '#491d74', 
+                    color: '#FFFFFF', 
+                    typography: 'body1', 
+                    textTransform: 'none', 
+                    '&:hover': {
+                      backgroundColor: '#371554' 
+                    }
                   }}
                 >
                   Reset Filter
@@ -554,11 +384,12 @@ const sortedComplaints = [...filteredComplaints];
                       </InputAdornment>
                     ),
                   }}
-                  sx={{ flexGrow: 1, width: 'auto',
+                  sx={{ 
+                    ...purpleInputSx,
+
+                    flexGrow: 1, width: 'auto',
                     borderRadius: '50px', // this affects the outer container
-                    '& .MuiOutlinedInput-root': {
-                      borderRadius: '50px', // ensure the input field itself is rounded
-                    }
+                    
                    }}
                 />
                 {/* filters */}
@@ -682,73 +513,49 @@ const sortedComplaints = [...filteredComplaints];
             );
           })
         )}
-      </div>
+
+
       <Dialog open={isFilterDialogOpen} onClose={() => setIsFilterDialogOpen(false)} maxWidth="sm" fullWidth>
-        <DialogContent sx={{ padding: '25px' }}>
-          {/* Category Filter */}
-          <Typography style={{ fontSize: '18px' }} fontWeight="bold" gutterBottom>
-            Category
-          </Typography>
-          <FormGroup>
-            <FormControlLabel
-              control={
-                <Checkbox style={{ color: '#491d74' }}
-                  checked={tempFilterCategory === 'All'}
-                  onChange={() => setTempFilterCategory('All')}
-                  indeterminate={filterCategory !== 'All' && filterCategory !== 'none'}
-                  disabled={false}
-                />
-              }
-              label="All"
-            />
-            {categories.slice(1).map((option) => (
-              <FormControlLabel
-                key={option.value}
-                control={
-                  <Checkbox style={{ color: '#491d74' }}
-                    checked={tempFilterCategory === option.value}
-                    onChange={() => setTempFilterCategory(option.value)}
-                  />
-                }
-                label={option.label}
-              />
-            ))}
-          </FormGroup>
+        <DialogTitle sx={{ typography: 'h6' }}>Filters</DialogTitle>
+        <DialogContent>
+            <Stack spacing={2} sx={{ pt: 1 }}>
+              <TextField
+                select
+                label="Category"
+                size="small"
+                value={tempFilterCategory}
+                onChange={(e) => setTempFilterCategory(e.target.value)}
+                sx={{ ...filterInputSx, width: '100%' }}
+              >
+                {categories.map((option) => (
+                <MenuItem key={option.value} value={option.value} sx={filterMenuItemSx}>
+                  {option.label}
+                </MenuItem>
+                ))}
+              </TextField>
 
-          {/* Sort By Filter */}
-          <Typography style={{ fontSize: '18px' }} fontWeight="bold" gutterBottom>
-            Sort By
-          </Typography>
-          <FormGroup>
-            <FormControlLabel
-              control={
-                <Checkbox style={{ color: '#491d74' }}
-                  checked={tempSortOrder === 'All'}
-                  onChange={() => setTempSortOrder('All')}
-                  indeterminate={sortOrder !== 'All' && sortOrder !== 'none'}
-                  disabled={false}
-                />
-              }
-              label="All"
-            />
-            {sortOptions.slice(1).map((option) => (
-              <FormControlLabel
-                key={option.value}
-                control={
-                  <Checkbox style={{ color: '#491d74' }}
-                    checked={tempSortOrder === option.value}
-                    onChange={() => setTempSortOrder(option.value)}
-                  />
-                }
-                label={option.label}
-              />
-            ))}
-          </FormGroup>
-        </DialogContent>
+              <TextField
+                select
+                label="Sort By"
+                size="small"
+                value={tempSortOrder}
+                onChange={(e) => setTempSortOrder(e.target.value)}
+                sx={{ ...filterInputSx, width: '100%' }}
+              >
+                {sortOptions.map((option) => (
+                  <MenuItem key={option.value} value={option.value} sx={filterMenuItemSx}>
+                    {option.label}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Stack>
+          </DialogContent>
 
 
-        <DialogActions>
-          <Button onClick={() => setIsFilterDialogOpen(false)} style={{ backgroundColor: 'gray', color: 'white' }} variant="contained">
+        <DialogActions sx={{ justifyContent: 'flex-end', padding: '16px 24px' }}>
+          <Button onClick={() => setIsFilterDialogOpen(false)} 
+          sx={{ color: 'gray', marginRight: 1, borderRadius: '50px', textTransform: 'none' }}
+          >
             Cancel
           </Button>
           <Button
@@ -757,15 +564,18 @@ const sortedComplaints = [...filteredComplaints];
               setSortOrder(tempSortOrder);
               setIsFilterDialogOpen(false);
             }}
-            style={{ backgroundColor: '#491d74', color: '#FFFFFF' }}
-            variant="contained"
+            variant="contained" 
+                sx={{ 
+                  bgcolor: '#491d74', 
+                  borderRadius: '50px', 
+                  textTransform: 'none',
+                }}
           >
             Apply
           </Button>
         </DialogActions>
       </Dialog>
-    </div>
-    </>
+    </StudentLayout>
   );
 };
 

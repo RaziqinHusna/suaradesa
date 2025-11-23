@@ -7,6 +7,8 @@ import {
   Box, 
   useMediaQuery,
   IconButton,
+  Stack,
+  DialogTitle,
   Button, 
   Dialog, 
   DialogContent, 
@@ -25,6 +27,8 @@ import { supabase } from '../../lib/supabaseClient';
 import moment from 'moment';
 // copy this import
 import { usePathname } from 'next/navigation';
+import AdminLayout from '@/components/adminLayout';
+
 
 interface Technicians {
   tech_image_url: string;
@@ -109,6 +113,57 @@ const TechnicianManagementPage: React.FC = () => {
     tech_phone: '',
     specialization: 'Plumber', // default
   });
+
+  const purpleInputSx = {
+    '& .MuiOutlinedInput-root': {
+      borderRadius: '50px', 
+      '&.Mui-focused fieldset': {
+        borderColor: '#491d74 !important', 
+      },
+    },
+    '& .MuiInputLabel-root.Mui-focused': {
+      color: '#491d74 !important', 
+    }
+  };
+
+   const filterInputSx = {
+      '& .MuiOutlinedInput-root': {
+        borderRadius: '50px',
+        '&:hover fieldset': { borderColor: '#B0B0B0' },
+        '&.Mui-focused fieldset': { borderColor: '#491d74' },
+      },
+      '& .MuiInputLabel-root.Mui-focused': { color: '#491d74' },
+    };
+
+    const customTextFieldSx = {
+    '& .MuiOutlinedInput-root': {
+      borderRadius: '50px',
+
+      // Default outline color
+      '& fieldset': {
+        borderColor: '#B0B0B0', // default border color
+      },
+
+      // Hover state
+      '&:hover fieldset': {
+        borderColor: 'black', // outline turns black on hover
+      },
+
+      // Focused state
+      '&.Mui-focused': {
+        ...purpleInputSx['& .MuiOutlinedInput-root'], // apply your purpleInputSx styles
+      },
+
+      // Optional: transition for smooth effect
+      transition: 'border-color 0.2s',
+    },
+
+    // Label color when focused
+    '& .MuiInputLabel-root.Mui-focused': {
+      color: '#491d74',
+    },
+  };
+
 
   // COPY THISS
   const [gridKey, setGridKey] = useState(0);
@@ -394,11 +449,12 @@ const handleConfirmChange = async () => {
       </div>
     )},
     { field: 'tech_name', headerName: 'Full Name', flex: 1, display: 'flex', width: '100%',  alignItems: 'center', overflow: 'hidden' },
+    { field: 'staff_id', headerName: 'Staff ID', flex: 0.8, display: 'flex', width: '100%', alignItems: 'center', overflow: 'hidden' },
     { field: 'specialization', headerName: 'Specialization', flex: 1, display: 'flex', width: '100%', alignItems: 'center', overflow: 'hidden' },
     {
       field: 'availability',
       headerName: 'Availability',
-      width: 130, flex: 1, display: 'flex',  alignItems: 'center', overflow: 'hidden', justifyContent: 'center',
+      width: 90, flex: 1, display: 'flex',  alignItems: 'center', overflow: 'hidden', justifyContent: 'center',
       renderCell: (params: GridRenderCellParams) => {
         const isHovered = hoveredRowId === params.row.staff_id;
         const backgroundColor = isHovered
@@ -416,6 +472,7 @@ const handleConfirmChange = async () => {
             style={{
               backgroundColor: backgroundColor,
               transition: 'background-color 0.3s',
+              borderRadius: '50px',
             }}
           >
             {params.row.availability ? 'Available' : 'Unavailable'}
@@ -432,15 +489,24 @@ const handleConfirmChange = async () => {
       display: 'flex', alignItems: 'center', overflow: 'hidden',
       sortable: false,
       filterable: false,
+      flex: 1,
       renderCell: (params: GridRenderCellParams) => (
         <Button
-          variant="contained"
           size="small"
-          style={{ backgroundColor: '#FBDD50', minWidth: 'auto', padding: '6px 8px' }}
+          sx={{
+            minWidth: 'auto',
+            padding: '6px 10px',
+            textTransform: 'none',
+            color: 'text.secondary',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 1,
+            '&:hover': { backgroundColor: 'rgba(0, 0, 0, 0.05)' }
+          }}
           onClick={() => handleOpenEditDialog(params.row)}
-          aria-label="view details"
         >
           <FaEdit size={14} color="#000" />
+          <Typography variant="body2" sx={{ color: 'black', fontWeight: 400, whiteSpace: 'nowrap' }}>Edit</Typography>
         </Button>
       )
     }
@@ -495,6 +561,7 @@ const handleConfirmChange = async () => {
             style={{
               backgroundColor: backgroundColor,
               transition: 'background-color 0.3s',
+              borderRadius: '50px',
             }}
           >
             {params.row.availability ? 'Available' : 'Unavailable'}
@@ -513,217 +580,39 @@ const handleConfirmChange = async () => {
       filterable: false,
       renderCell: (params: GridRenderCellParams) => (
         <Button
-          variant="contained"
           size="small"
-          style={{ backgroundColor: '#FBDD50', minWidth: 'auto', padding: '6px 8px' }}
+          sx={{
+            minWidth: 'auto',
+            padding: '6px 10px',
+            textTransform: 'none',
+            color: 'text.secondary',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 1,
+            '&:hover': { backgroundColor: 'rgba(0, 0, 0, 0.05)' }
+          }}
           onClick={() => handleOpenEditDialog(params.row)}
-          aria-label="view details"
         >
-          <FaEdit size={20} color="#000" />
+          <FaEdit size={16} color="#000" />
+          <Typography variant="body2" sx={{ color: 'black', fontWeight: 400, whiteSpace: 'nowrap' }}>Edit</Typography>
         </Button>
       )
     }
   ];
 
-  const filterInputSx = {
-    // Style for the input field itself
-    '& .MuiInputBase-input': {
-      typography: 'body1', // Use 'p' tag font style
+
+   const filterMenuItemSx = {
+    '&.Mui-selected': {
+        backgroundColor: '#e0e0e0 !important', 
+        '&:hover': { backgroundColor: '#d5d5d5 !important' }
     },
-    // Style for the pill outline
-    '& .MuiOutlinedInput-root': {
-      borderRadius: '50px'
-    }
-  };
-  
-  const filterMenuItemSx = {
-    typography: 'body1', // Use 'p' tag font style
+    '&:hover': { backgroundColor: '#f5f5f5' }
   };
 
   return (
-    <>
-      {/* COPY FROM THIS FOR SAME HEADER AND SIDEBAR */}
-
-      {/* Header */}
-      <header
-        style={{
-          backgroundColor: '#491d74',
-          display: 'flex',
-          position: 'fixed',
-          top: 0,
-          height: 55,
-          width: '100%',
-          alignItems: 'center',
-          padding: '10px 20px',
-          zIndex: 1000,
-
-        }}
-        className="w-full"
-      >
-        {isMobile && (
-          <div style={{ cursor: 'pointer', marginRight: '10px' }} onClick={toggleSidebar}>
-            <FaBars size={20} color="white" style={{color: hoveredIcon === 'sidebar' ? '#ccc' : 'white', }} 
-            onMouseEnter={() => setHoveredIcon('sidebar')}
-            onMouseLeave={() => setHoveredIcon(null)}
-          /> 
-          </div>
-        )}
-        <img
-          src="/logobw.png"
-          alt="Logo"
-          className="h-8 w-auto"
-          style={{ cursor: 'pointer'}}
-          onClick={() => {
-            if (isMobile) toggleSidebar();
-          }}
-        />
-        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '15px' }}>
-          <div
-            style={{ cursor: 'pointer', color: 'white', fontSize: '10px' }}
-            onClick={() => router.push('/dashboard')}
-          >
-            Student Page
-          </div>
-          <FaBell size={20} style={{ cursor: 'pointer', color: hoveredIcon === 'bell' ? '#ccc' : 'white', }} 
-            onMouseEnter={() => setHoveredIcon('bell')}
-            onMouseLeave={() => setHoveredIcon(null)}
-            onClick={() => router.push('/adminNotification')} />
-          <FaUserCircle size={20} style={{ cursor: 'pointer', color: hoveredIcon === 'profile' ? '#ccc' : 'white', }} 
-            onMouseEnter={() => setHoveredIcon('profile')}
-            onMouseLeave={() => setHoveredIcon(null)}
-            onClick={() => router.push('/adminProfile')} />
-        </div>
-      </header>
-
-      {/* Sidebar Container */}
-      <div style={{ minHeight: 'calc(100vh - 60px)', position: 'relative' }}>
-        {(isSidebarOpen || !isMobile) && (
-          <div
-            style={{
-              position: isVerySmallScreen && isSidebarOpen ? 'fixed' : 'fixed', // keep fixed for small screens
-              top: `${headerHeight}px`,
-              left: isVerySmallScreen && isSidebarOpen ? 0 : 0,
-              width: isVerySmallScreen && isSidebarOpen ? '100%' : '250px',
-              height: isVerySmallScreen && isSidebarOpen ? 'calc(100vh - 60px)' : `calc(100vh - ${headerHeight}px)`,
-              backgroundColor: '#fff',
-              color: '#000',
-              paddingTop: '10px',
-              boxShadow: isVerySmallScreen && isSidebarOpen ? 'none' : '2px 0 5px rgba(0,0,0,0.1)',
-              overflowY: 'auto',
-              zIndex: 1000,
-            }}
-          >
-            {/* Sidebar content */}
-            <div style={{ paddingBottom: '50px' }}> 
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                <li
-                  style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                    backgroundColor: pathname === '/adminDashboard'
-                          ? '#491d74' // active page: purple background
-                          : hoveredMenuItem === 'Dashboard'
-                            ? '#e0e0e0' // hover: gray background
-                            : 'transparent',   
-                    color: pathname === '/adminDashboard' ? 'white' : 'black',                 
-                    fontWeight: pathname === '/adminDashboard' ? 'bold' : 'normal',
-                  }}
-                  onMouseEnter={() => setHoveredMenuItem('Dashboard')}
-                  onMouseLeave={() => setHoveredMenuItem(null)}
-                  onClick={() => router.push('/adminDashboard')}
-                >
-                  <FaTachometerAlt size={20} style={{ marginRight: '10px' }} /> Dashboard
-                </li>
-                <li
-                  style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                      backgroundColor: pathname === '/complaintManagement'
-                            ? '#491d74' // active page: purple background
-                            : hoveredMenuItem === 'Complaint Management'
-                              ? '#e0e0e0' // hover: gray background
-                              : 'transparent',   
-                      color: pathname === '/complaintManagement' ? 'white' : 'black',                 
-                      fontWeight: pathname === '/complaintManagement' ? 'bold' : 'normal',
-                   }}
-                   onMouseEnter={() => setHoveredMenuItem('Complaint Management')}
-                  onMouseLeave={() => setHoveredMenuItem(null)}
-                  onClick={() => router.push('/complaintManagement')}
-                >
-                  <FaClipboardList size={20} style={{ marginRight: '10px' }} /> Complaint Management
-                </li>
-                <li
-                  style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                    backgroundColor: pathname === '/technicianManagement'
-                          ? '#491d74' // active page: purple background
-                          : hoveredMenuItem === 'Technician Management'
-                            ? '#e0e0e0' // hover: gray background
-                            : 'transparent',   
-                          color: pathname === '/technicianManagement' ? 'white' : 'black',                 
-                          fontWeight: pathname === '/technicianManagement' ? 'bold' : 'normal',
-                   }}
-                   onMouseEnter={() => setHoveredMenuItem('Technician Management')}
-                  onMouseLeave={() => setHoveredMenuItem(null)}
-                  onClick={() => router.push('/technicianManagement')}
-                >
-                  <FaHistory size={20} style={{ marginRight: '10px' }} /> Technician Management
-                </li>
-              </ul>
-            </div>
-            <div
-              style={{
-                position: 'absolute',
-                bottom: '10px',
-                left: 0,
-                width: '250px',
-                padding: '2px',
-              }}
-            >
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                <li
-                  style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                    backgroundColor: pathname === '/adminSetting'
-                          ? '#491d74' // active page: purple background
-                          : hoveredMenuItem === 'Setting'
-                            ? '#e0e0e0' // hover: gray background
-                            : 'transparent',   
-                          color: pathname === '/adminSetting' ? 'white' : 'black',                 
-                          fontWeight: pathname === '/adminSetting' ? 'bold' : 'normal',
-                         }}
-                  onMouseEnter={() => setHoveredMenuItem('Setting')}
-                  onMouseLeave={() => setHoveredMenuItem(null)}
-                  onClick={() => router.push('/adminSetting')}
-                >
-                  <FaCogs size={20} style={{ marginRight: '10px' }} /> Setting
-                </li>
-                <li
-                  style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center', color: 'red',
-                    backgroundColor:
-                            hoveredMenuItem === 'Logout'
-                            ? '#e0e0e0' // hover: gray background
-                            : 'transparent',   
-                         }}
-                  onMouseEnter={() => setHoveredMenuItem('Logout')}
-                  onMouseLeave={() => setHoveredMenuItem(null)}
-                  onClick={() => router.push('/')}
-                >
-                  <FaSignOutAlt size={20} style={{ marginRight: '10px' }} /> Logout
-                </li>
-              </ul>
-            </div>
-          </div>
-        )}
-
-        {/* STOP COPY UNTIL THIS FOR SAME HEADER AND SIDEBAR */}
-
+    <AdminLayout>     
+     
         {/* Main Content */}
-        <div style={{ 
-          padding: '20px',
-           marginLeft: (isSidebarOpen || !isMobile) ? '250px' : '0',
-           marginTop: 60,
-            transition: 'margin-left 0.3s ease',
-            display: 'flex',
-            flexDirection: 'column',
-            height: 'calc(100vh - 60px)',
-            boxSizing: 'border-box',
-            flex: 1 
-          }}>
         <Box sx={{ 
               display: 'flex', 
               justifyContent: 'space-between', 
@@ -791,7 +680,7 @@ const handleConfirmChange = async () => {
               sx={{
                 flexGrow: 1,
                 minWidth: '200px',
-                ...filterInputSx,
+                ...purpleInputSx,
                 '& input': {
                 fontSize: '15px', // target the input element directly
                 fontFamily: 'YourFontFamily, Arial, sans-serif', // if needed
@@ -806,7 +695,8 @@ const handleConfirmChange = async () => {
                 value={filterSpecialization}
                 onChange={(e) => setFilterSpecialization(e.target.value)}
                 sx={{
-                  ...filterInputSx, minWidth: 180,
+                  ...purpleInputSx, 
+                  minWidth: 180,
                   fontFamily: 'Roboto, sans-serif',
                   fontSize: '15px',
                 }}
@@ -814,8 +704,8 @@ const handleConfirmChange = async () => {
                 {specializationOptions.map((option) => (
                   <MenuItem key={option.value} value={option.value}
                     sx={{
+                        fontFamily: 'Roboto, sans-serif',
                         fontSize: '15px',
-                        fontFamily: 'YourFontFamily, Arial, sans-serif',
                       }}
                     >
                     {option.label}
@@ -831,7 +721,9 @@ const handleConfirmChange = async () => {
                 value={filterAvailability}
                 onChange={(e) => setFilterAvailability(e.target.value)}
                 sx={{
-                  ...filterInputSx, minWidth: 180, fontFamily: 'Roboto, sans-serif',
+                  ...purpleInputSx, 
+                  minWidth: 180,
+                  fontFamily: 'Roboto, sans-serif',
                   fontSize: '15px',
                 }}
               >
@@ -839,7 +731,7 @@ const handleConfirmChange = async () => {
                   <MenuItem key={option.value} value={option.value}
                   sx={{
                       fontSize: '15px',
-                      fontFamily: 'YourFontFamily, Arial, sans-serif',
+                      fontFamily: 'Roboto, sans-serif',
                     }}
                   >
                     {option.label}
@@ -865,7 +757,7 @@ const handleConfirmChange = async () => {
                   }
                 }}
               >
-                Reset
+                Reset Filter
               </Button>
             </Box>
             </>
@@ -890,7 +782,7 @@ const handleConfirmChange = async () => {
                 }}
 
                 sx={{ 
-                      ...filterInputSx, 
+                      ...purpleInputSx, 
                       flexGrow: 1, 
                       width: 'auto', 
                       '& input': {
@@ -967,8 +859,6 @@ const handleConfirmChange = async () => {
             }}
           />
         </div>
-      </div>
-
         {/* Availability Changes Dialog */}
         <Dialog open={isAvailabilityDialogOpen} onClose={handleCancelChange} >
           <DialogContent style={{ padding: '25px' }}>
@@ -976,11 +866,18 @@ const handleConfirmChange = async () => {
               Change {technicianToUpdate?.tech_name}'s availability to {newAvailability ? 'Available' : 'Unavailable'}?
             </p>
           </DialogContent>
-          <DialogActions>
-            <Button onClick={handleCancelChange} style={{ backgroundColor: 'gray', color: 'white', marginRight: '8px', marginBottom: '8px' }} variant="contained">
+          <DialogActions sx={{ justifyContent: 'flex-end', padding: '16px 24px' }}>
+            <Button onClick={handleCancelChange} sx={{ color: 'gray', marginRight: 1, borderRadius: '50px', textTransform: 'none' }} >
               Cancel
             </Button>
-            <Button onClick={handleConfirmChange} style={{ backgroundColor: '#491d74', color: '#FFFFFF', marginRight: '8px', marginBottom: '8px' }} variant="contained">
+            <Button onClick={handleConfirmChange}
+              variant="contained" 
+                sx={{ 
+                  bgcolor: '#491d74', 
+                  borderRadius: '50px', 
+                  textTransform: 'none',
+                }}
+            >
               Yes
             </Button>
           </DialogActions>
@@ -988,88 +885,63 @@ const handleConfirmChange = async () => {
 
         {/* Filter for smaller screen Dialog */}
         <Dialog open={isFilterDialogOpen} onClose={() => setIsFilterDialogOpen(false)} maxWidth="sm" fullWidth>
-          <DialogContent sx={{ padding: '25px' }}>
-            
-            {/* Specialization Filter */}
-            <Typography style={{fontSize: '18px'}} fontWeight="bold" gutterBottom>
-              Specialization
-            </Typography>
-            <FormGroup>
-              <FormControlLabel 
-                control={
-                  <Checkbox style={{color: '#491d74'}}
-                    checked={tempFilterSpecialization === 'all'}
-                    onChange={() => setTempFilterSpecialization('all')}
-                    indeterminate={filterSpecialization !== 'all' && filterSpecialization !== 'none'}
-                    disabled={false}
-                  />
-                }
-                label="All"
-              />
-              {specializationOptions.slice(1).map((option) => (
-                <FormControlLabel
-                  key={option.value}
-                  control={
-                    <Checkbox style={{color: '#491d74'}}
-                      checked={tempFilterSpecialization === option.value}
-                      onChange={() => setTempFilterSpecialization(option.value)}
-                    />
-                  }
-                  label={option.label}
-                />
-              ))}
-            </FormGroup>
-            
-            {/* Availability Filter */}
-            <Typography style={{fontSize: '18px'}} fontWeight="bold" gutterBottom>
-              Availability
-            </Typography>
-            <FormGroup>
-              <FormControlLabel
-                control={
-                  <Checkbox style={{color: '#491d74'}}
-                    checked={tempFilterAvailability === 'all'}
-                    onChange={() => setTempFilterAvailability('all')}
-                    indeterminate={filterAvailability !== 'all' && filterAvailability !== 'none'}
-                    disabled={false}
-                  />
-                }
-                label="All"
-              />
-              <FormControlLabel
-                control={
-                  <Checkbox style={{color: '#491d74'}}
-                    checked={tempFilterAvailability === 'Available'}
-                    onChange={() => setTempFilterAvailability('Available')}
-                  />
-                }
-                label="Available"
-              />
-              <FormControlLabel
-                control={
-                  <Checkbox style={{color: '#491d74'}}
-                    checked={tempFilterAvailability === 'Unavailable'}
-                    onChange={() => setTempFilterAvailability('Unavailable')}
-                  />
-                }
-                label="Unavailable"
-              />
-            </FormGroup>
+          <DialogTitle sx={{ typography: 'h6' }}>Filters</DialogTitle>
+        <DialogContent>
+            <Stack spacing={2} sx={{ pt: 1 }}>
+              <TextField
+                select
+                label="Specialization"
+                size="small"
+                value={tempFilterSpecialization}
+                onChange={(e) => setTempFilterSpecialization(e.target.value)}
+                sx={{ ...customTextFieldSx, width: '100%' }}
+              >
+                {specializationOptions.map((option) => (
+                <MenuItem key={option.value} value={option.value} sx={filterMenuItemSx}>
+                  {option.label}
+                </MenuItem>
+                ))}
+              </TextField>
+
+              <TextField
+                select
+                label="Availability"
+                size="small"
+                value={tempFilterAvailability}
+                onChange={(e) => setTempFilterAvailability(e.target.value)}
+                sx={{ ...customTextFieldSx, width: '100%' }}
+              >
+                {availabilityOptions.map((option) => (
+                  <MenuItem key={option.value} value={option.value} sx={filterMenuItemSx}>
+                    {option.label}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Stack>
           </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setIsFilterDialogOpen(false)} style={{ backgroundColor: 'gray', color: 'white', marginRight: '8px', marginBottom: '8px' }} variant="contained">
-              Cancel
-            </Button>
-            <Button
-              onClick={() => {
-                setFilterSpecialization(tempFilterSpecialization);
-                setFilterAvailability(tempFilterAvailability);
-                setIsFilterDialogOpen(false);
-              }}
-              style={{ backgroundColor: '#491d74', color: '#FFFFFF', marginRight: '8px', marginBottom: '8px' }} variant="contained"
-            >
-              Apply
-            </Button>
+          <DialogActions sx={{ justifyContent: 'flex-end', padding: '16px 24px' }}>
+            <Box>
+              <Button onClick={() => setIsFilterDialogOpen(false)} 
+                sx={{ color: 'gray', marginRight: 1, borderRadius: '50px', textTransform: 'none' }}                
+                >
+                Cancel
+              </Button>
+              <Button
+                onClick={() => {
+                  setFilterSpecialization(tempFilterSpecialization);
+                  setFilterAvailability(tempFilterAvailability);
+                  setIsFilterDialogOpen(false);
+                }}
+                variant="contained" 
+                sx={{ 
+                  bgcolor: '#491d74', 
+                  borderRadius: '50px', 
+                  textTransform: 'none',
+                }}
+              >
+                Apply
+              </Button>
+            </Box>
           </DialogActions>
         </Dialog>
 
@@ -1081,14 +953,15 @@ const handleConfirmChange = async () => {
           maxWidth="sm"
         >
           <DialogContent sx={{ padding: '25px' }}>
-            <Typography style={{fontSize: '18px'}} fontWeight="bold" gutterBottom>
+            <DialogTitle sx={{typography:'h6'}} gutterBottom>
               {isEditMode ? 'Edit Technician' : 'Add New Technician'}
-            </Typography>
+            </DialogTitle>
             {/* Profile Image URL */}
             <TextField
               label="Profile Image"
               fullWidth
-              margin="normal"
+              size='small'
+              sx={{ ...customTextFieldSx, width: '100%' }}
               value={formData.tech_image_url}
               onChange={(e) => setFormData({ ...formData, tech_image_url: e.target.value })}
             />
@@ -1111,7 +984,9 @@ const handleConfirmChange = async () => {
             <TextField
               label="Full Name"
               fullWidth
-              margin="normal"
+              margin='normal'
+              size='small'
+              sx={{ ...customTextFieldSx, width: '100%' }}
               value={formData.tech_name}
               onChange={(e) => handleFullNameChange(e.target.value)}
               helperText="Letters and spaces only. No symbols or numbers."
@@ -1121,7 +996,9 @@ const handleConfirmChange = async () => {
             <TextField
               label="Staff ID"
               fullWidth
-              margin="normal"
+              margin='normal'
+              size='small'
+              sx={{ ...customTextFieldSx, width: '100%' }}
               value={formData.staff_id}
               onChange={(e) => handleStaffIdChange(e.target.value)}
               helperText="Numbers only, max 10 digits."
@@ -1133,7 +1010,9 @@ const handleConfirmChange = async () => {
             <TextField
               label="Phone Number"
               fullWidth
-              margin="normal"
+              margin='normal'
+              size='small'
+              sx={{ ...customTextFieldSx, width: '100%' }}
               value={formData.tech_phone}
               onChange={(e) => handlePhoneChange(e.target.value)}
               helperText="Format: 01X-XXXXXXX (e.g., 012-3456789)"
@@ -1144,7 +1023,9 @@ const handleConfirmChange = async () => {
               select
               label="Specialization"
               fullWidth
-              margin="normal"
+              margin='normal'
+              size='small'
+              sx={{ ...customTextFieldSx, width: '100%' }}
               value={formData.specialization}
               onChange={(e) => setFormData({ ...formData, specialization: e.target.value })}
             >
@@ -1155,25 +1036,32 @@ const handleConfirmChange = async () => {
               ))}
             </TextField>
           </DialogContent>
-          <DialogActions>
+          <DialogActions sx={{ justifyContent: 'flex-end', padding: '16px 24px' }}>
             <Button
               onClick={() => setIsAddEditDialogOpen(false)}
-              style={{ backgroundColor: 'gray', color: 'white', marginRight: '8px', marginBottom: '8px' }}
-              variant="contained"
+              sx={{ color: 'gray', marginRight: 1, borderRadius: '50px', textTransform: 'none' }}
             >
               Cancel
             </Button>
             <Button
               onClick={() => handleDeleteTechnician(formData.staff_id)}
-              style={{ backgroundColor: 'red', color: 'white', marginRight: '8px', marginBottom: '8px' }}
-              variant="contained"
+              variant="contained" 
+                sx={{ 
+                  bgcolor: 'red', 
+                  borderRadius: '50px', 
+                  textTransform: 'none',
+                }}
             >
               Delete
             </Button>
             <Button
               onClick={handleSaveTechnician}
-              style={{ backgroundColor: '#491d74', color: 'white', marginRight: '8px', marginBottom: '8px' }}
-              variant="contained"
+              variant="contained" 
+                sx={{ 
+                  bgcolor: '#491d74', 
+                  borderRadius: '50px', 
+                  textTransform: 'none',
+                }}
             >
               {isEditMode ? 'Save' : 'Add'}
             </Button>
@@ -1210,10 +1098,7 @@ const handleConfirmChange = async () => {
             </button>
           </div>
         )}
-        
-    </div>
-    </>
-
+    </AdminLayout>
   );
 };
 

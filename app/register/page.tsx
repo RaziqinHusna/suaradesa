@@ -105,12 +105,14 @@ export default function Register() {
 
   // function to get input border color
   const getInputStyle = (field: string) => {
-    return `p-2 border rounded-md focus:outline-none focus:ring-2 ${
-      errorField === field
-        ? "border-red-500 focus:ring-red-500"
-        : "border-gray-300 focus:ring-[#491d74]"
-    }`;
+    return `p-2 border rounded-full focus:outline-none focus:ring-2 ${
+    errorField === field
+      ? "border-red-500 focus:ring-red-500"
+      : "border-gray-300 focus:ring-[#491d74]"
+  }`;
   };
+
+    const inputBaseStyle = "p-2 border focus:outline-none focus:ring-2 rounded-full";
 
   return (
     <>
@@ -194,7 +196,19 @@ export default function Register() {
           {/* Register Button */}
           <button
             type="submit"
-            className="bg-[#491d74] text-white font-medium py-2 rounded-md hover:bg-[#3c1660] transition-colors"
+                        style={{
+                            backgroundColor: '#491d74',
+                            color: 'white',
+                            padding: '12px',
+                            width: '100%',
+                            borderRadius: '50px', // <--- THE SUBMIT BUTTON FIX
+                            fontWeight: 'bold',
+                            cursor: 'pointer',
+                            border: 'none',
+                            marginTop: 'auto', 
+                            outline: 'none',
+                            boxShadow: '1px',
+                        }}
           >
             Register
           </button>

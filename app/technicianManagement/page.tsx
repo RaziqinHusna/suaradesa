@@ -473,6 +473,12 @@ const handleConfirmChange = async () => {
               backgroundColor: backgroundColor,
               transition: 'background-color 0.3s',
               borderRadius: '50px',
+              fontSize: '12px',
+              flex: 1,
+              whiteSpace: 'nowrap', // Keep text on one line
+              overflow: 'hidden',   // Hide overflow
+              textOverflow: 'ellipsis',
+              display: 'flex'
             }}
           >
             {params.row.availability ? 'Available' : 'Unavailable'}
@@ -561,7 +567,13 @@ const handleConfirmChange = async () => {
             style={{
               backgroundColor: backgroundColor,
               transition: 'background-color 0.3s',
+              fontSize: '12px',
               borderRadius: '50px',
+              flex: 1,
+              whiteSpace: 'nowrap', // Keep text on one line
+              overflow: 'hidden',   // Hide overflow
+              textOverflow: 'ellipsis',
+              display: 'flex'
             }}
           >
             {params.row.availability ? 'Available' : 'Unavailable'}

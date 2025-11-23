@@ -389,25 +389,24 @@ const TrackPage: React.FC = () => {
   }
 
   // --- STYLES ---
+  // UPDATED: Hover color is now black
   const filterInputSx = {
     '& .MuiOutlinedInput-root': {
       borderRadius: '50px',
-      '&:hover fieldset': { borderColor: '#B0B0B0' },
+      '&:hover fieldset': { borderColor: 'black' }, // Changed to Black
       '&.Mui-focused fieldset': { borderColor: '#491d74' },
     },
     '& .MuiInputLabel-root.Mui-focused': { color: '#491d74' },
   };
 
-  // UPDATED STYLE: Matching page.tsx (ComplaintManagementPage)
-  // Purple on focus/hover + 35px Border Radius
   const purpleReadonlySx = {
     '& .MuiOutlinedInput-root': {
-      borderRadius: '35px', // Added 35px radius
+      borderRadius: '35px', 
       '&:hover fieldset': {
-        borderColor: '#491d74 !important', // Purple on hover
+        borderColor: '#491d74 !important', 
       },
       '&.Mui-focused fieldset': {
-        borderColor: '#491d74 !important', // Purple on focus
+        borderColor: '#491d74 !important', 
       },
     },
     '& .MuiInputLabel-root.Mui-focused': {

@@ -54,6 +54,17 @@ interface Complaint {
   complaint_is_private: boolean; 
   complaint_upvote: number;      
 }
+const purpleInputSx = {
+    '& .MuiOutlinedInput-root': {
+      borderRadius: '50px', 
+      '&.Mui-focused fieldset': {
+        borderColor: '#491d74 !important', 
+      },
+    },
+    '& .MuiInputLabel-root.Mui-focused': {
+      color: '#491d74 !important', 
+    }
+  };
 
 // --- CATEGORY COLORS ---
 const CATEGORY_COLORS: { [key: string]: string } = {
@@ -312,60 +323,36 @@ const AdminDashboardPage: React.FC = () => {
                 
                 {/* Period Filter */}
                 <TextField
-                  select
-                  size="small"
-                  label="Period" 
-                  value={timePeriod}
-                  onChange={handleTimePeriodChange}
-                  sx={{ 
-                    bgcolor: VAR_WHITE, 
-                    borderRadius: '50px', 
-                    width: '180px', 
-                    '& .MuiOutlinedInput-root': {
-                      padding: '0 8px', 
-                      borderRadius: '50px', 
-                      height: '40px', 
-                      fontSize: '14px',
-                      color: VAR_BLACK,
-                      fontWeight: 400, 
-                    },
-                    '& .MuiInputLabel-root': { 
-                        transform: 'translate(14px, 10px) scale(1)', 
-                        fontSize: '14px' 
-                    },
-                    '& .MuiInputLabel-root.MuiInputLabel-shrink': {
-                        transform: 'translate(14px, -9px) scale(0.75)', 
-                    },
-                    '& .MuiSelect-select': { 
-                        paddingTop: '9px', 
-                        paddingBottom: '9px',
-                        minHeight: 'auto',
-                    },
-                    '& .MuiOutlinedInput-notchedOutline': {
-                        borderColor: grey[300], 
-                    }
-                  }} 
-                  SelectProps={{
-                    MenuProps: {
-                        sx: {
-                            '& .MuiMenu-paper': {
-                                borderRadius: '10px',
-                            },
-                            '& .MuiMenuItem-root': {
-                                fontSize: '14px',
-                                fontWeight: 400,
-                            }
-                        }
-                    }
-                  }}
-                  variant="outlined"
-                >
-                    {timePeriodOptions.map((option) => (
-                         <MenuItem key={option.value} value={option.value}>
-                            {option.label}
-                        </MenuItem>
-                    ))}
-                </TextField>
+    select
+    size="small"
+    label="Period" 
+    value={timePeriod} // Use filterPeriod state
+    onChange={(e) => setTimePeriod(e.target.value)} // Use setFilterPeriod handler
+    sx={{ 
+      ...purpleInputSx, // Apply the defined styles here
+      width: '160px', 
+      flexShrink: 0      
+    }} 
+>
+    {timePeriodOptions.map((option) => (
+        <MenuItem 
+            key={option.value} 
+            value={option.value} 
+            // Apply conditional styling here
+            sx={{
+                fontSize: '14px',
+                fontWeight: option.value === timePeriod ? 'bold' : 'normal', // Bolding the selected item
+                // Optional: Highlight background color for clarity when selected
+                backgroundColor: option.value === timePeriod ? grey[200] : 'inherit',
+                '&:hover': {
+                    backgroundColor: grey[100],
+                }
+            }}
+        >
+            {option.label}
+        </MenuItem>
+    ))}
+</TextField>
 
               </Box>
 

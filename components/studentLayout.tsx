@@ -24,7 +24,6 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
   
   // --- Profile Menu State ---
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
-  // Added 'password' to menuMode type
   const [menuMode, setMenuMode] = useState<'main' | 'edit' | 'password'>('main'); 
   const profileMenuRef = useRef<HTMLDivElement>(null);
 
@@ -138,16 +137,8 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
             onMouseLeave={() => setHoveredIcon(null)}
             onClick={() => router.push('/notification')} 
           />
-
-          {/* 2. USM Logo - Positioned before Profile Icon */}
-          <img
-            src="/usm_logo.png"
-            alt="USM Logo"
-            className="h-9 w-auto"
-            style={{ height: '36px', width: 'auto' }} 
-          />
           
-          {/* 3. Profile Icon & Popup */}
+          {/* 2. Profile Icon & Popup */}
           <div style={{ position: 'relative' }} ref={profileMenuRef}>
             <FaUserCircle 
               size={26} 
@@ -170,7 +161,7 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
                   backgroundColor: 'white',
                   borderRadius: '12px',
                   boxShadow: '0 4px 20px rgba(0,0,0,0.15)',
-                  width: menuMode === 'main' ? '220px' : '300px', // Wider for edit/password modes
+                  width: menuMode === 'main' ? '220px' : '300px', 
                   padding: '8px',
                   zIndex: 1001,
                   border: '1px solid #eee',
@@ -207,7 +198,6 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
                       <FaUserCircle size={14} /> My Profile
                     </button>
 
-                    {/* Updated: Switches to 'password' mode */}
                     <button
                       onClick={() => setMenuMode('password')} 
                       style={{
@@ -390,6 +380,14 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
               </div>
             )}
           </div>
+
+          {/* 3. USM Logo - Positioned at the far right edge */}
+          <img
+            src="/usm_logo.png"
+            alt="USM Logo"
+            className="h-9 w-auto"
+            style={{ height: '36px', width: 'auto' }} 
+          />
 
         </div>
       </header>

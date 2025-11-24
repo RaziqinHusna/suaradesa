@@ -309,7 +309,9 @@ const FormInput: React.FC<FormInputProps> = ({ type = 'text', placeholder, value
                 InputLabelProps={{ shrink: false, style: { opacity: 0 } }} 
 
                 // ADDED: Display empty prop to show placeholder when value is empty
-                displayEmpty // <-- ADDED
+                SelectProps={{
+                    displayEmpty: true,
+                }} 
             >
                 {/* Map the original <option> children to MUI MenuItem with Code 1 styles */}
                 {React.Children.map(children, child => {

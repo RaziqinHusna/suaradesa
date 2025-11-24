@@ -17,8 +17,7 @@ export default function Register() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   
-  // *** MODIFIED STATE FOR FIELD-SPECIFIC ERRORS ***
-  // For simplicity, we'll use individual states for errors that are set during validation.
+  // State for field-specific errors
   const [nameError, setNameError] = useState<string | null>(null);
   const [studentIdError, setStudentIdError] = useState<string | null>(null);
   const [emailError, setEmailError] = useState<string | null>(null);
@@ -28,12 +27,16 @@ export default function Register() {
   // Track button hover state
   const [isButtonHovered, setIsButtonHovered] = useState(false);
 
-  // --- INDIVIDUAL VALIDATION FUNCTIONS ---
-  // The validation functions will now set their specific error state.
+  // --- MODIFIED INDIVIDUAL VALIDATION FUNCTIONS ---
+  // Checks for empty first, then checks for specific rules.
 
   const validateName = () => {
+    if (!name) {
+      setNameError("❌ Full Name cannot be empty."); // <--- ADDED BLANK CHECK
+      return false;
+    }
     const nameRegex = /^[A-Za-z\s/]+$/;
-    if (!name || !nameRegex.test(name)) {
+    if (!nameRegex.test(name)) {
       setNameError("❌ Full Name must only contain letters (A-Z, a-z), spaces, or the '/' symbol.");
       return false;
     }
@@ -42,8 +45,12 @@ export default function Register() {
   };
 
   const validateStudentId = () => {
+    if (!studentId) {
+      setStudentIdError("❌ Student ID cannot be empty."); // <--- ADDED BLANK CHECK
+      return false;
+    }
     const idRegex = /^[0-9]+$/;
-    if (!studentId || !idRegex.test(studentId)) {
+    if (!idRegex.test(studentId)) {
       setStudentIdError("❌ Student ID must only contain numbers (0-9). Please remove any letters or symbols.");
       return false;
     }
@@ -52,9 +59,13 @@ export default function Register() {
   };
 
   const validateEmail = () => {
+    if (!email) {
+      setEmailError("❌ USM Email cannot be empty."); // <--- ADDED BLANK CHECK
+      return false;
+    }
     const emailRegex = /^[A-Za-z0-9._%+-]+@student\.usm\.my$/;
-    if (!email || !emailRegex.test(email)) {
-      setEmailError("❌ Please enter a valid USM student email: name@student.usm.my");
+    if (!emailRegex.test(email)) {
+      setEmailError("❌ Please enter a valid USM student email (name@student.usm.my)");
       return false;
     }
     setEmailError(null);
@@ -62,7 +73,11 @@ export default function Register() {
   };
 
   const validatePassword = () => {
-    if (!password || password.length <= 6) {
+    if (!password) {
+      setPasswordError("❌ Password cannot be empty."); // <--- ADDED BLANK CHECK
+      return false;
+    }
+    if (password.length <= 6) {
       setPasswordError("❌ Password must be longer than 6 characters.");
       return false;
     }
@@ -71,8 +86,8 @@ export default function Register() {
   };
 
   // Main validation check for submission
+  // We run all validators to display all relevant error messages simultaneously
   const validateAllInputs = () => {
-    // Run all validations to ensure all field errors are set before submission
     const isPasswordValid = validatePassword();
     const isEmailValid = validateEmail();
     const isStudentIdValid = validateStudentId();
@@ -81,7 +96,7 @@ export default function Register() {
     return isNameValid && isStudentIdValid && isEmailValid && isPasswordValid;
   };
 
-  // --- SUBMIT HANDLER ---
+  // --- SIMPLIFIED SUBMIT HANDLER ---
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -89,19 +104,11 @@ export default function Register() {
     // Clear previous general messages
     setGeneralMessage(null); 
 
-    // Check for empty fields first, or run the full validation
-    if (!name || !studentId || !email || !password) {
-      setGeneralMessage("❌ Please fill in all required fields.");
-      // We still run validateAllInputs to highlight the first empty or invalid field
-      validateAllInputs(); 
-      return;
-    }
-
-    // Run full validation on submit
+    // Run full validation on submit. Individual errors (empty or invalid) are set here.
     if (!validateAllInputs()) {
-        // Validation failed, errors are already set by individual validate functions
-        setGeneralMessage("❌ Please correct the errors in the fields above."); // General error for a submission attempt
-        return; 
+      // General error for any validation failure (empty or invalid)
+      setGeneralMessage("❌ Please correct the field with error message"); 
+      return; 
     }
 
     try {
@@ -145,7 +152,6 @@ export default function Register() {
   };
 
   // function to get input border color (simplified as the error is shown via message)
-  // We keep the red border logic only based on whether a field has an error message.
   const getInputStyle = (fieldError: string | null) => {
     return `p-2 border rounded-full focus:outline-none focus:ring-2 transition-colors duration-200 ${
       fieldError
@@ -177,13 +183,16 @@ export default function Register() {
     <>
       <header className="w-full p-4 bg-[#491d74] flex items-center justify-between">
         {/* Left Logo (Existing logo: /logobw.png) */}
-        <img src="/logobw.png" alt="Logo" className="h-8 w-auto" />
+        {/* NOTE: If /logobw.png is not available, you might see a placeholder */}
+        <img src="/logobw.png" alt="Logo" className="h-8 w-auto" onError={(e) => { (e.target as HTMLImageElement).onerror = null; (e.target as HTMLImageElement).src="https://placehold.co/80x32/491d74/ffffff?text=LOGO" }} />
 
         {/* Right Logo (USM Logo: /usm_logo.png) */}
+        {/* NOTE: If /usm_logo.png is not available, you might see a placeholder */}
         <img
           src="/usm_logo.png"
           alt="USM Logo"
           className="h-9 w-auto"
+          onError={(e) => { (e.target as HTMLImageElement).onerror = null; (e.target as HTMLImageElement).src="https://placehold.co/90x36/ffffff/491d74?text=USM" }}
         />
       </header>
       <div className="flex flex-col min-h-screen items-center justify-center bg-[#f3eef8]">

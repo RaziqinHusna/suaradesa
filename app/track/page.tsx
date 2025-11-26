@@ -401,7 +401,7 @@ const TrackPage: React.FC = () => {
 
   const purpleReadonlySx = {
     '& .MuiOutlinedInput-root': {
-      borderRadius: '35px', 
+      borderRadius: '30px', 
       '&:hover fieldset': {
         borderColor: '#491d74 !important', 
       },

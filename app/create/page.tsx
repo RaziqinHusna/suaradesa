@@ -460,48 +460,66 @@ const CreatePage: React.FC = () => {
         setShowSuccessModal(false);
     };
 
-    // --- VALIDATION FUNCTION (NEW) ---
-    const validateInputs = () => {
-        let isValid = true;
+    // --- INDIVIDUAL VALIDATION FUNCTIONS (Sequential/Register Style) ---
 
-        // Clear previous errors
-        setTitleError(null);
-        setDescriptionError(null);
-        setHostelLocationError(null);
-        setCategoryError(null);
-        setIsPublicError(null);
-        
-        // 1. Title Validation
+    const validateTitle = () => {
         if (!title.trim()) {
             setTitleError("❌ Title cannot be blank.");
-            isValid = false;
+            return false;
         }
-
-        // 2. Description Validation
+        setTitleError(null);
+        return true;
+    };
+    
+    const validateDescription = () => {
         if (!description.trim()) {
             setDescriptionError("❌ Description cannot be blank.");
-            isValid = false;
+            return false;
         }
+        setDescriptionError(null);
+        return true;
+    };
 
-        // 3. Hostel Location Validation
+    const validateHostelLocation = () => {
         if (!hostelLocation.trim()) {
             setHostelLocationError("❌ Hostel Location cannot be blank.");
-            isValid = false;
+            return false;
         }
+        setHostelLocationError(null);
+        return true;
+    };
 
-        // 4. Category Validation
+    const validateCategory = () => {
         if (category === 'placeholder') {
             setCategoryError("❌ Please select a category.");
-            isValid = false;
+            return false;
         }
+        setCategoryError(null);
+        return true;
+    };
 
-        // 5. Complaint Visibility Validation
+    const validateIsPublic = () => {
         if (isPublic === 'placeholder') {
             setIsPublicError("❌ Please select a visibility setting.");
-            isValid = false;
+            return false;
         }
+        setIsPublicError(null);
+        return true;
+    };
 
-        return isValid;
+
+    // --- UNIFIED SUBMISSION CHECK ---
+    const validateAllInputsOnSubmit = () => {
+        // Run all validators sequentially to ensure all errors are checked/set
+        // NOTE: We rely on the internal functions to set their own error states.
+        const isTitleValid = validateTitle();
+        const isDescriptionValid = validateDescription();
+        const isHostelLocationValid = validateHostelLocation();
+        const isCategoryValid = validateCategory();
+        const isPublicValid = validateIsPublic();
+        
+        // Return combined result
+        return isTitleValid && isDescriptionValid && isHostelLocationValid && isCategoryValid && isPublicValid;
     };
     
     // --- FORM SUBMISSION HANDLER (MODIFIED) ---
@@ -510,7 +528,7 @@ const CreatePage: React.FC = () => {
         
         setGeneralMessage(''); // Clear previous general message
 
-        if (!validateInputs()) {
+        if (!validateAllInputsOnSubmit()) {
             setGeneralMessage("❌ Please correct the fields with error messages.");
             return;
         }
@@ -587,7 +605,7 @@ const CreatePage: React.FC = () => {
                         placeholder="e.g., Broken fan in room 205"
                         value={title}
                         onChange={e => setTitle(e.target.value)}
-                        onBlur={handleBlurValidation} // ADDED validation on blur
+                        onBlur={validateTitle} // ADDED validation on blur
                         required
                         error={titleError} // ADDED error prop
                     />
@@ -599,7 +617,7 @@ const CreatePage: React.FC = () => {
                         placeholder="Provide detailed information about the issue..."
                         value={description}
                         onChange={e => setDescription(e.target.value)}
-                        onBlur={handleBlurValidation} // ADDED validation on blur
+                        onBlur={validateDescription} // ADDED validation on blur
                         required
                         error={descriptionError} // ADDED error prop
                     />
@@ -610,7 +628,7 @@ const CreatePage: React.FC = () => {
                         placeholder="e.g., L06: Level 2, K01: 148"
                         value={hostelLocation}
                         onChange={e => setHostelLocation(e.target.value)}
-                        onBlur={handleBlurValidation} // ADDED validation on blur
+                        onBlur={validateHostelLocation} // ADDED validation on blur
                         required
                         error={hostelLocationError} // ADDED error prop
                     />
@@ -621,7 +639,7 @@ const CreatePage: React.FC = () => {
                         label="Category"
                         value={category}
                         onChange={e => setCategory(e.target.value)}
-                        onBlur={handleBlurValidation} // ADDED validation on blur
+                        onBlur={validateCategory} // ADDED validation on blur
                         required
                         error={categoryError} // ADDED error prop
                     >
@@ -642,7 +660,7 @@ const CreatePage: React.FC = () => {
                         label="Complaint Visibility"
                         value={isPublic}
                         onChange={e => setIsPublic(e.target.value)}
-                        onBlur={handleBlurValidation} // ADDED validation on blur
+                        onBlur={validateIsPublic} // ADDED validation on blur
                         required
                         error={isPublicError} // ADDED error prop
                     >

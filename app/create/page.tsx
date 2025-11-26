@@ -636,7 +636,7 @@ const CreatePage: React.FC = () => {
                     {/* Category */}
                     <FormInput
                         type="select"
-                        label="Category"
+                        label="Complaint Category"
                         value={category}
                         onChange={e => setCategory(e.target.value)}
                         onBlur={validateCategory} // ADDED validation on blur

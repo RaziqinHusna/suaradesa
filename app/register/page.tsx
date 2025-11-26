@@ -1,3 +1,5 @@
+//REGISTER PAGE - one by one validation
+
 "use client";
 
 import { supabase } from '../../lib/supabaseClient';
@@ -27,57 +29,74 @@ export default function Register() {
   // Track button hover state
   const [isButtonHovered, setIsButtonHovered] = useState(false);
 
-  // --- NEW COMBINED VALIDATION FUNCTION (Matches SignIn logic) ---
-  const validateInputs = () => {
-    let isValid = true;
+  // --- MODIFIED INDIVIDUAL VALIDATION FUNCTIONS ---
+  // Checks for empty first, then checks for specific rules.
 
-    // Reset errors first, guaranteeing a clean check every time
-    setNameError(null);
-    setStudentIdError(null);
-    setEmailError(null);
-    setPasswordError(null);
-
-    // 1. Name Check (Empty check and Regex check)
+  const validateName = () => {
+    if (!name) {
+      setNameError("❌ Full Name cannot be empty."); // <--- ADDED BLANK CHECK
+      return false;
+    }
     const nameRegex = /^[A-Za-z\s/]+$/;
-    if (!name.trim()) {
-        setNameError("❌ Full Name cannot be empty.");
-        isValid = false;
-    } else if (!nameRegex.test(name)) {
-        setNameError("❌ Full Name must only contain letters, spaces, or '/'.");
-        isValid = false;
+    if (!nameRegex.test(name)) {
+      setNameError("❌ Full Name must only contain letters (A-Z, a-z), spaces, or the '/' symbol.");
+      return false;
     }
+    setNameError(null);
+    return true;
+  };
 
-    // 2. Student ID Check (Empty check and Numeric check)
+  const validateStudentId = () => {
+    if (!studentId) {
+      setStudentIdError("❌ Student ID cannot be empty."); // <--- ADDED BLANK CHECK
+      return false;
+    }
     const idRegex = /^[0-9]+$/;
-    if (!studentId.trim()) {
-        setStudentIdError("❌ Student ID cannot be empty.");
-        isValid = false;
-    } else if (!idRegex.test(studentId)) {
-        setStudentIdError("❌ Student ID must only contain numbers (0-9).");
-        isValid = false;
+    if (!idRegex.test(studentId)) {
+      setStudentIdError("❌ Student ID must only contain numbers (0-9). Please remove any letters or symbols.");
+      return false;
     }
+    setStudentIdError(null);
+    return true;
+  };
 
-    // 3. Email Check (Empty check and USM format check)
+  const validateEmail = () => {
+    if (!email) {
+      setEmailError("❌ USM Email cannot be empty."); // <--- ADDED BLANK CHECK
+      return false;
+    }
     const emailRegex = /^[A-Za-z0-9._%+-]+@student\.usm\.my$/;
-    if (!email.trim()) {
-        setEmailError("❌ USM Email cannot be empty.");
-        isValid = false;
-    } else if (!emailRegex.test(email)) {
-        setEmailError("❌ Please enter a valid USM student email (name@student.usm.my).");
-        isValid = false;
+    if (!emailRegex.test(email)) {
+      setEmailError("❌ Please enter a valid USM student email (name@student.usm.my)");
+      return false;
     }
+    setEmailError(null);
+    return true;
+  };
 
-    // 4. Password Check (Empty check and Length check)
+  const validatePassword = () => {
     if (!password) {
-        setPasswordError("❌ Password cannot be empty.");
-        isValid = false;
-    } else if (password.length <= 6) {
-        setPasswordError("❌ Password must be longer than 6 characters.");
-        isValid = false;
+      setPasswordError("❌ Password cannot be empty."); // <--- ADDED BLANK CHECK
+      return false;
     }
-    
-    return isValid;
-};
+    if (password.length <= 6) {
+      setPasswordError("❌ Password must be longer than 6 characters.");
+      return false;
+    }
+    setPasswordError(null);
+    return true;
+  };
+
+  // Main validation check for submission
+  // We run all validators to display all relevant error messages simultaneously
+  const validateAllInputs = () => {
+    const isPasswordValid = validatePassword();
+    const isEmailValid = validateEmail();
+    const isStudentIdValid = validateStudentId();
+    const isNameValid = validateName();
+
+    return isNameValid && isStudentIdValid && isEmailValid && isPasswordValid;
+  };
 
   // --- SIMPLIFIED SUBMIT HANDLER ---
 
@@ -210,7 +229,7 @@ export default function Register() {
                 placeholder="Enter your full name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                onBlur={validateInputs} 
+                onBlur={validateName} 
                 className={getInputStyle(nameError)}
                 required
               />
@@ -228,7 +247,7 @@ export default function Register() {
                 placeholder="Enter your student ID"
                 value={studentId}
                 onChange={(e) => setStudentId(e.target.value)}
-                onBlur={validateInputs} 
+                onBlur={validateStudentId} 
                 className={getInputStyle(studentIdError)}
                 required
               />
@@ -246,7 +265,7 @@ export default function Register() {
                 placeholder="abc@student.usm.my"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                onBlur={validateInputs} 
+                onBlur={validateEmail} 
                 className={getInputStyle(emailError)}
                 required
               />
@@ -264,7 +283,7 @@ export default function Register() {
                 placeholder="Enter your password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                onBlur={validateInputs} 
+                onBlur={validatePassword} 
                 className={getInputStyle(passwordError)}
                 required
               />

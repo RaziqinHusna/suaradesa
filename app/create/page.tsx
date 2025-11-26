@@ -1,21 +1,19 @@
 "use client";
 
-// Removed useRouter as it causes resolution issues and is not strictly needed for this page's core function.
-import React, { useState, FormEvent, useRef, DragEvent, ChangeEvent } from 'react';
-// FIX: Reverting the path back to the original structure '../../components/studentLayout' 
-// based on the successful compilation history of the companion file (app/track/page.tsx).
+import React, { useState, FormEvent, useRef, DragEvent, ChangeEvent, useEffect } from 'react';
 import StudentLayout from '../../components/studentLayout';
 import { TextField, MenuItem } from '@mui/material'; 
 import { PiX } from 'react-icons/pi';
 
-const SubmitButton: React.FC = () => {
-    // State to track if the mouse is hovering over the button
-    const [isButtonHovered, setIsButtonHovered] = useState(false);
-    const PURPLE = '#491d74';
-    const DARKER_PURPLE = '#371554'; 
+// Define colors (Matching previous components)
+const PURPLE = '#491d74';
+const DARKER_PURPLE = '#371554'; 
+const GRAY = '#ccc'; // Standard border color
 
+// --- SubmitButton Component (Unchanged) ---
+const SubmitButton: React.FC = () => {
+    const [isButtonHovered, setIsButtonHovered] = useState(false);
     const buttonStyle: React.CSSProperties = {
-        // Base styles
         backgroundColor: isButtonHovered ? DARKER_PURPLE : PURPLE, 
         color: 'white',
         padding: '12px',
@@ -26,12 +24,9 @@ const SubmitButton: React.FC = () => {
         border: 'none',
         marginTop: 'auto', 
         outline: 'none',
-        
-        // MODIFIED: Shadow appears only on hover, mimicking MUI elevation shadow
         boxShadow: isButtonHovered 
-            ? '0px 3px 6px rgba(0, 0, 0, 0.2)' // Subtle lift/shadow when hovered
-            : 'none', // No shadow by default
-        
+            ? '0px 3px 6px rgba(0, 0, 0, 0.2)'
+            : 'none',
         transition: 'background-color 0.2s, box-shadow 0.2s',
     };
 
@@ -47,7 +42,7 @@ const SubmitButton: React.FC = () => {
     );
 };
 
-// --- STYLE FOR DROPDOWN MENU ITEMS (Copied from Code 1) ---
+// --- STYLE FOR DROPDOWN MENU ITEMS (Unchanged) ---
 const selectMenuItemSx = {
     '&.Mui-selected': {
         backgroundColor: '#e0e0e0 !important', 
@@ -56,34 +51,49 @@ const selectMenuItemSx = {
     '&:hover': { backgroundColor: '#f5f5f5' }
 };
 
-// --- START: FormInput Helper Component for Dynamic Focus Styling ---
+// --- START: FormInput Helper Component (Modified to accept and display error) ---
 interface FormInputProps {
     type?: 'text' | 'textarea' | 'select' | 'file'; 
     placeholder?: string;
     value?: string;
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => void;
+    onBlur?: (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => void; // Added onBlur
     label: string;
     required?: boolean;
     children?: React.ReactNode; 
+    error?: string | null; // ADDED: Error prop
 }
 
-// --- NEW CUSTOM FILE UPLOAD COMPONENT ---
+// --- CustomFileUpload Component (Unchanged) ---
 interface CustomFileUploadProps {
     onFileChange: (files: FileList | null) => void;
+    // MODIFICATION 1: Add a prop to trigger the reset
+    resetKey: number;
 }
 
-const CustomFileUpload: React.FC<CustomFileUploadProps> = ({ onFileChange }) => {
+const CustomFileUpload: React.FC<CustomFileUploadProps> = ({ onFileChange, resetKey }) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [isDragOver, setIsDragOver] = useState(false);
     const [fileName, setFileName] = useState<string | null>(null);
-    // ADDED: State to track general mouse hover (when not dragging)
-    const [isHovered, setIsHovered] = useState(false); // <--- NEW STATE
+    const [isHovered, setIsHovered] = useState(false); 
     const PURPLE = '#491d74';
+
+    // MODIFICATION 2: Add useEffect to listen for the resetKey change
+    useEffect(() => {
+        // This runs every time the key changes on the parent component
+        setFileName(null);
+        
+        // Manually clear the hidden HTML input element value
+        if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+        }
+        // Ensure parent state is also cleared in case file selection was canceled
+        onFileChange(null);
+    }, [resetKey]);
 
     const handleFileSelect = (files: FileList | null) => {
         if (files && files.length > 0) {
             onFileChange(files);
-            // Show the file name or a count if multiple files are selected
             setFileName(files.length > 1 ? `${files.length} files selected` : files[0].name);
         } else {
             onFileChange(null);
@@ -113,25 +123,21 @@ const CustomFileUpload: React.FC<CustomFileUploadProps> = ({ onFileChange }) => 
         setIsDragOver(false);
     };
 
-    // NEW: Handlers for regular mouse hover
-    const handleMouseEnter = () => setIsHovered(true); // <--- NEW HANDLER
-    const handleMouseLeave = () => setIsHovered(false); // <--- NEW HANDLER
+    const handleMouseEnter = () => setIsHovered(true);
+    const handleMouseLeave = () => setIsHovered(false);
 
     const handleClick = () => {
-        // Trigger the hidden file input click event
         fileInputRef.current?.click();
     };
 
     const dropZoneStyle: React.CSSProperties = {
         textAlign: 'center',
         padding: '30px 20px',
-        // Dashed border is now always PURPLE, but maintains the drag-over visual effect
         border: `2px dashed ${PURPLE}`, 
         borderRadius: '8px',
         cursor: 'pointer',
         transition: 'border-color 0.2s, background-color 0.2s',
-        // MODIFIED: Background changes if drag is active OR if mouse is hovering
-        backgroundColor: (isDragOver || isHovered) ? '#f9f5fb' : 'white', // <--- MODIFIED LOGIC
+        backgroundColor: (isDragOver || isHovered) ? '#f9f5fb' : 'white',
     };
 
     const iconStyle: React.CSSProperties = {
@@ -150,10 +156,9 @@ const CustomFileUpload: React.FC<CustomFileUploadProps> = ({ onFileChange }) => 
                 onDrop={handleDrop}
                 onDragOver={handleDragOver}
                 onDragLeave={handleDragLeave}
-                onMouseEnter={handleMouseEnter}    // <--- ADDED
-                onMouseLeave={handleMouseLeave}    // <--- ADDED
+                onMouseEnter={handleMouseEnter} 
+                onMouseLeave={handleMouseLeave} 
             >
-                {/* Hidden File Input */}
                 <input
                     type="file"
                     multiple
@@ -164,12 +169,10 @@ const CustomFileUpload: React.FC<CustomFileUploadProps> = ({ onFileChange }) => 
                 />
                 
                 <div style={iconStyle}>
-                    {/* Using simple Unicode character for the cloud/checkmark icon */}
                     {fileName ? '✅' : '☁️'} 
                 </div>
                 
                 {fileName ? (
-                    // Display success message and filename
                     <p style={{ color: PURPLE, fontWeight: 'bold', margin: '0' }}>
                         **{fileName}** selected.
                     </p>
@@ -187,40 +190,43 @@ const CustomFileUpload: React.FC<CustomFileUploadProps> = ({ onFileChange }) => 
         </div>
     );
 };
-// --- END: NEW CUSTOM FILE UPLOAD COMPONENT ---
+// --- END: CustomFileUpload Component ---
 
-const FormInput: React.FC<FormInputProps> = ({ type = 'text', placeholder, value, onChange, label, required = false, children }) => {
+
+const FormInput: React.FC<FormInputProps> = ({ type = 'text', placeholder, value, onChange, onBlur, label, required = false, children, error = null }) => {
     const PURPLE = '#491d74';
+    const RED = '#ef4444'; // Tailwind red-500 equivalent
     const GRAY = '#ccc';
 
-    // ADDED: State to track mouse hover
     const [isFocused, setIsFocused] = useState(false);
-    const [isHovered, setIsHovered] = useState(false); // <--- NEW STATE
+    const [isHovered, setIsHovered] = useState(false); 
 
     const handleFocus = () => setIsFocused(true);
-    const handleBlur = () => setIsFocused(false);
+    const handleBlur = (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+        setIsFocused(false);
+        if (onBlur) {
+            onBlur(e); // Call the passed-in onBlur for validation
+        }
+    };
 
-    // ADDED: Hover handlers
-    const handleMouseEnter = () => setIsHovered(true); // <--- NEW HANDLER
-    const handleMouseLeave = () => setIsHovered(false); // <--- NEW HANDLER
+    const handleMouseEnter = () => setIsHovered(true);
+    const handleMouseLeave = () => setIsHovered(false);
 
-    // --- BASE STYLING FOR NATIVE INPUTS (text/textarea/file) ---
+    // MODIFIED: Logic for border color and box shadow now checks for 'error'
     const commonStyle: React.CSSProperties = {
         width: '100%',
-        padding: '10px 35px 10px 20px',
-        borderRadius: '50px', 
-        // Logic for border color
-        border: `2.5px solid ${isFocused ? PURPLE : (isHovered ? 'black' : GRAY)}`, 
-        boxShadow: isFocused ? `0 0 0 2.5px ${PURPLE}1A` : 'none', 
+        padding: type === 'textarea' ? '10px 20px' : '10px 35px 10px 20px',
+        borderRadius: type === 'textarea' ? '20px' : '50px', 
+        border: `2.5px solid ${error ? RED : (isFocused ? PURPLE : (isHovered ? 'black' : GRAY))}`, 
+        boxShadow: isFocused ? `0 0 0 2.5px ${error ? `${RED}1A` : `${PURPLE}1A`}` : 'none', 
         outline: 'none', 
         transition: 'border-color 0.2s, box-shadow 0.2s', 
         boxSizing: 'border-box', 
-        
+        color: (value === 'placeholder' && type === 'select') ? '#999' : 'inherit', // Lighten placeholder text
     };
     
-    // --- STYLING FOR MUI TEXTFIELD (select) ---
+    // MODIFIED: MUI Textfield (Select) styling logic to incorporate 'error'
     const muiInputSx = {
-        // This is the default style block for the root element
         '& .MuiOutlinedInput-root': {
             borderRadius: '50px',
             paddingRight: '10px', 
@@ -230,42 +236,27 @@ const FormInput: React.FC<FormInputProps> = ({ type = 'text', placeholder, value
             outline: 'none', 
             transition: 'border-color 0.2s, box-shadow 0.2s',
             boxSizing: 'border-box', 
+            color: (value === 'placeholder') ? '#999' : 'inherit',
 
-            // ADDED: Explicitly set the text color of the selected/placeholder value to black
-            color: 'ccc', // <-- ADDED
-            
-            // NEW ADDITION: Control the focus fieldset border width (e.g., set to 3.5px)
             '&.Mui-focused fieldset': { 
-                borderWidth: '2.5px !important', // <--- EDIT THIS VALUE (e.g., 3.5px)
-                boxShadow: isFocused ? `0 0 0 2.5px ${PURPLE}1A` : 'none',
-                borderColor: PURPLE, // Ensure color is purple on focus
+                borderWidth: '2.5px !important',
+                boxShadow: `0 0 0 2.5px ${error ? `${RED}1A` : `${PURPLE}1A`}`,
+                borderColor: error ? RED : PURPLE,
             },
         },
-        
-        // // This controls the default (GRAY) and hover (BLACK) border width
-        // '& .MuiOutlinedInput-notchedOutline': {
-        //     borderColor: isFocused ? PURPLE : (isHovered ? 'black' : GRAY),
-        //     borderWidth: '2.5px', // This is the thickness when NOT focused
-        //     boxShadow: isFocused ? `0 0 0 2.5px ${PURPLE}1A` : 'none',
-        //     transition: 'border-color 0.2s',
-        // },
 
-        // Control the border width
         '& .MuiOutlinedInput-notchedOutline': {
-            // ONLY use HOVER (black) or DEFAULT (gray) for border color
-            // This prevents the stuck purple color.
-            borderColor: isHovered ? 'black' : GRAY, 
+            borderColor: error ? RED : (isHovered ? 'black' : GRAY), 
             borderWidth: '2.5px', 
             transition: 'border-color 0.2s',
         },
-        // Force purple specifically on MUI Focus class (This is what gets stuck)
+        
         '& .MuiOutlinedInput-root.Mui-focused fieldset': {
-            borderColor: PURPLE,
+            borderColor: error ? RED : PURPLE,
             borderWidth: '2.5px', 
-            boxShadow: `0 0 0 2.5px ${PURPLE}1A`, // Keep the shadow overlay
+            boxShadow: `0 0 0 2.5px ${error ? `${RED}1A` : `${PURPLE}1A`}`,
         },
         
-        // Hide the MUI label completely
         '& .MuiInputLabel-root': {
             display: 'none',
         },
@@ -274,14 +265,13 @@ const FormInput: React.FC<FormInputProps> = ({ type = 'text', placeholder, value
     let element;
 
     if (type === 'textarea') {
-        // ... (Textarea implementation remains the same, using native HTML element)
         element = (
             <textarea
                 placeholder={placeholder}
                 value={value}
                 onChange={onChange as React.ChangeEventHandler<HTMLTextAreaElement>}
                 onFocus={handleFocus}
-                onBlur={handleBlur}
+                onBlur={handleBlur as React.FocusEventHandler<HTMLTextAreaElement>}
                 onMouseEnter={handleMouseEnter} 
                 onMouseLeave={handleMouseLeave} 
                 style={{ ...commonStyle, minHeight: '100px', resize: 'vertical', borderRadius: '20px' }} 
@@ -289,29 +279,23 @@ const FormInput: React.FC<FormInputProps> = ({ type = 'text', placeholder, value
             />
         );
     } else if (type === 'select') { 
-        // ***** IMPLEMENTATION USING MUI TEXTFIELD FOR STYLABLE DROPDOWN *****
         element = (
             <TextField
                 select 
-                // Removed: label={label} <--- We want the native label to show above
-                placeholder={placeholder} // <-- ADDED (Requires passing a placeholder prop to FormInput call)
+                placeholder={placeholder}
                 value={value}
                 onChange={onChange}
                 size="small"
                 fullWidth
                 onFocus={handleFocus}
-                onBlur={handleBlur}
+                onBlur={handleBlur as React.FocusEventHandler<HTMLSelectElement>}
                 onMouseEnter={handleMouseEnter} 
                 onMouseLeave={handleMouseLeave} 
                 sx={{ ...muiInputSx }}
                 required={required}
-                // ADDED: Prevent MUI from shrinking the label space, making it look like a regular text field
                 InputLabelProps={{ shrink: false, style: { opacity: 0 } }} 
-
-                // ADDED: Display empty prop to show placeholder when value is empty
-                displayEmpty // <-- ADDED
+                displayEmpty
             >
-                {/* Map the original <option> children to MUI MenuItem with Code 1 styles */}
                 {React.Children.map(children, child => {
                     if (React.isValidElement(child) && child.type === 'option') {
                         return (
@@ -319,6 +303,7 @@ const FormInput: React.FC<FormInputProps> = ({ type = 'text', placeholder, value
                                 key={child.props.value} 
                                 value={child.props.value} 
                                 sx={selectMenuItemSx}
+                                style={{ color: child.props.value === 'placeholder' ? '#999' : 'inherit' }}
                             >
                                 {child.props.children}
                             </MenuItem>
@@ -333,7 +318,7 @@ const FormInput: React.FC<FormInputProps> = ({ type = 'text', placeholder, value
             value: value,
             onChange: onChange,
             onFocus: handleFocus,
-            onBlur: handleBlur,
+            onBlur: handleBlur as React.FocusEventHandler<HTMLInputElement>,
             onMouseEnter: handleMouseEnter, 
             onMouseLeave: handleMouseLeave, 
             style: commonStyle,
@@ -348,61 +333,223 @@ const FormInput: React.FC<FormInputProps> = ({ type = 'text', placeholder, value
             />
         );
     } else if (type === 'file') {
-        // File input logic remains unchanged (handled by CustomFileUpload)
         element = <div/> 
     }
 
     return (
         <div style={{ marginBottom: '15px' }}>
-            {/* RENDER THE NATIVE LABEL FOR ALL FIELDS */}
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>{label}</label>
             {element}
+            {/* ADDED: Field-specific Error Message */}
+            {error && (
+                <p style={{ color: RED, fontSize: '0.75rem', marginTop: '5px', marginLeft: '15px', fontWeight: '500' }}>
+                    {error}
+                </p>
+            )}
         </div>
     );
 };
-// --- END: FormInput Helper Component for Dynamic Focus Styling ---
+// --- END: FormInput Helper Component (Modified) ---
+
+interface SuccessModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+}
+
+const SuccessModal: React.FC<SuccessModalProps> = ({ isOpen, onClose }) => {
+    if (!isOpen) return null;
+
+    const PURPLE = '#491d74';
+    const DARKER_PURPLE = '#371554';
+
+    const modalStyle: React.CSSProperties = {
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        zIndex: 1000,
+    };
+
+    const contentStyle: React.CSSProperties = {
+        backgroundColor: 'white',
+        padding: '30px 40px',
+        borderRadius: '15px',
+        textAlign: 'center',
+        boxShadow: '0 10px 25px rgba(0, 0, 0, 0.2)',
+        maxWidth: '400px',
+        width: '90%',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+    };
+
+    const buttonStyle: React.CSSProperties = {
+        backgroundColor: PURPLE,
+        color: 'white',
+        padding: '10px 20px',
+        width: '100%',
+        borderRadius: '50px',
+        fontWeight: 'bold',
+        cursor: 'pointer',
+        border: 'none',
+        marginTop: '20px',
+        transition: 'background-color 0.2s',
+    };
+
+    return (
+        <div style={modalStyle} onClick={onClose}>
+            <div style={contentStyle} onClick={(e) => e.stopPropagation()}>
+                <div style={{ fontSize: '4rem', color: '#10B981', marginBottom: '15px' }}>
+                    ✅ 
+                </div>
+                <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', color: PURPLE, margin: '0 0 10px 0' }}>
+                    Complaint Successfully Submitted!
+                </h2>
+                <p style={{ color: '#666', marginBottom: '20px' }}>
+                    Your complaint has been recorded and is now awaiting review.
+                </p>
+                <button
+                    onClick={onClose}
+                    style={buttonStyle}
+                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = DARKER_PURPLE}
+                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = PURPLE}
+                >
+                    Close
+                </button>
+            </div>
+        </div>
+    );
+};
 
 
 const CreatePage: React.FC = () => {
-    // router usage is removed entirely to prevent Next.js resolution issues.
     
+    // --- STATE FOR INPUT VALUES (Unchanged) ---
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
     const [hostelLocation, setHostelLocation] = useState('');
     const [category, setCategory] = useState('placeholder');
     const [isPublic, setIsPublic] = useState('placeholder'); 
     const [images, setImages] = useState<FileList | null>(null);
-    const [message, setMessage] = useState('');
 
+    // MODIFICATION 3: Add new state to act as a reset trigger key
+    const [imageResetKey, setImageResetKey] = useState(0);
+
+    // NEW MODIFICATION 6: State for controlling the success modal
+    const [showSuccessModal, setShowSuccessModal] = useState(false);
+    
+    // --- STATE FOR ERROR MESSAGES (NEW) ---
+    const [titleError, setTitleError] = useState<string | null>(null);
+    const [descriptionError, setDescriptionError] = useState<string | null>(null);
+    const [hostelLocationError, setHostelLocationError] = useState<string | null>(null);
+    const [categoryError, setCategoryError] = useState<string | null>(null);
+    const [isPublicError, setIsPublicError] = useState<string | null>(null);
+    const [generalMessage, setGeneralMessage] = useState('');
+
+    // NEW FUNCTION 7: Handler to close the modal
+    const handleCloseModal = () => {
+        setShowSuccessModal(false);
+    };
+
+
+    // --- VALIDATION FUNCTION (NEW) ---
+    const validateInputs = () => {
+        let isValid = true;
+
+        // Clear previous errors
+        setTitleError(null);
+        setDescriptionError(null);
+        setHostelLocationError(null);
+        setCategoryError(null);
+        setIsPublicError(null);
+        
+        // 1. Title Validation
+        if (!title.trim()) {
+            setTitleError("❌ Title cannot be blank.");
+            isValid = false;
+        }
+
+        // 2. Description Validation
+        if (!description.trim()) {
+            setDescriptionError("❌ Description cannot be blank.");
+            isValid = false;
+        }
+
+        // 3. Hostel Location Validation
+        if (!hostelLocation.trim()) {
+            setHostelLocationError("❌ Hostel Location cannot be blank.");
+            isValid = false;
+        }
+
+        // 4. Category Validation
+        if (category === 'placeholder') {
+            setCategoryError("❌ Please select a category.");
+            isValid = false;
+        }
+
+        // 5. Complaint Visibility Validation
+        if (isPublic === 'placeholder') {
+            setIsPublicError("❌ Please select a visibility setting.");
+            isValid = false;
+        }
+
+        return isValid;
+    };
+    
+    // --- FORM SUBMISSION HANDLER (MODIFIED) ---
     const handleSubmit = (e: FormEvent) => {
         e.preventDefault();
-        // In a real app, this would send data to the backend.
-        console.log({ title, description, hostelLocation, category, isPublic, images });
-        setMessage("Complaint submitted successfully! (This is a placeholder message)");
+        
+        setGeneralMessage(''); // Clear previous general message
 
+        if (!validateInputs()) {
+            setGeneralMessage("❌ Please correct the fields with error messages.");
+            return;
+        }
+
+        // If validation passes:
+        // In a real app, this would send data to the backend.
+        console.log("Validation passed. Submitting data:", { title, description, hostelLocation, category, isPublic, images });
+        //setGeneralMessage("✅ Complaint submitted successfully!");
+
+        // Clear form (or redirect)
         setTitle('');
         setDescription('');
         setHostelLocation('');
         setCategory('placeholder');
         setIsPublic('placeholder');
         setImages(null);
+
+        // MODIFICATION 4: Increment the key to trigger the useEffect in CustomFileUpload
+        setImageResetKey(prev => prev + 1);
+        
+        // NEW MODIFICATION 8: Show the success modal instead of the general message
+        setShowSuccessModal(true);
     };
 
+    // --- Helper function to call validation for individual fields on blur ---
+    const handleBlurValidation = () => {
+        validateInputs(); // Call the full validation on blur of any field
+    };
+
+
     return (
-        // WRAPPED CONTENT IN STUDENT LAYOUT
         <StudentLayout>
             <div
                 style={{
                     padding: '20px',
                     display: 'flex',
                     flexDirection: 'column',
-                    height: '100%', // Use 100% height relative to the layout content area
+                    height: '100%', 
                     boxSizing: 'border-box',
                     flex: 1,
                 }}
             >
-                {/* --- TITLE (Matched style from Code 1) --- */}
-                {/* Code 1 uses a simple Tailwind class, applied here for consistent styling */}
                 <h1 className="text-left text-xl font-bold"
                     style={{ 
                         fontSize: '2rem', 
@@ -414,48 +561,66 @@ const CreatePage: React.FC = () => {
                 
                 {/* Form */}
                 <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', flex: 1, overflowY: 'auto' }}>
-                    {/* Feedback Message */}
-                    {message && (
-                        <p style={{ color: message.includes("successful") ? "green" : "red", marginBottom: '15px' }}>
-                            {message}
+                    {/* General Feedback Message (MODIFIED) */}
+                    {generalMessage && (
+                        <p
+                            style={{ 
+                                color: generalMessage.includes("successful") || generalMessage.includes("✅") ? "green" : "#dc2626", 
+                                backgroundColor: generalMessage.includes("successful") || generalMessage.includes("✅") ? "#ecfdf5" : "#fee2e2",
+                                border: `1px solid ${generalMessage.includes("successful") || generalMessage.includes("✅") ? "#a7f3d0" : "#fca5a5"}`,
+                                padding: '10px',
+                                borderRadius: '8px',
+                                marginBottom: '15px',
+                                fontWeight: '500',
+                            }}
+                        >
+                            {generalMessage}
                         </p>
                     )}
 
-                    {/* Title (Using FormInput) */}
+                    {/* Title */}
                     <FormInput
                         label="Title"
                         placeholder="e.g., Broken fan in room 205"
                         value={title}
                         onChange={e => setTitle(e.target.value)}
+                        onBlur={handleBlurValidation} // ADDED validation on blur
                         required
+                        error={titleError} // ADDED error prop
                     />
 
-                    {/* Description (Using FormInput with type="textarea") */}
+                    {/* Description */}
                     <FormInput
                         type="textarea"
                         label="Description"
                         placeholder="Provide detailed information about the issue..."
                         value={description}
                         onChange={e => setDescription(e.target.value)}
+                        onBlur={handleBlurValidation} // ADDED validation on blur
                         required
+                        error={descriptionError} // ADDED error prop
                     />
 
-                    {/* Hostel Location (Using FormInput) */}
+                    {/* Hostel Location */}
                     <FormInput
                         label="Hostel Location"
                         placeholder="e.g., L06: Level 2, K01: 148"
                         value={hostelLocation}
                         onChange={e => setHostelLocation(e.target.value)}
+                        onBlur={handleBlurValidation} // ADDED validation on blur
                         required
+                        error={hostelLocationError} // ADDED error prop
                     />
 
-                    {/* Category (Using FormInput with type="select") */}
+                    {/* Category */}
                     <FormInput
                         type="select"
                         label="Category"
                         value={category}
                         onChange={e => setCategory(e.target.value)}
+                        onBlur={handleBlurValidation} // ADDED validation on blur
                         required
+                        error={categoryError} // ADDED error prop
                     >
                         <option value="placeholder">Select category</option>
                         <option value="Electrical">Electrical</option>
@@ -468,29 +633,38 @@ const CreatePage: React.FC = () => {
                         <option value="Pest">Pest</option>
                     </FormInput>
 
-                    {/* Complaint Visibility (Using FormInput with type="select") */}
+                    {/* Complaint Visibility */}
                     <FormInput
                         type="select"
                         label="Complaint Visibility"
-                        // MODIFIED: Use the string state directly
-                        value={isPublic}
-                        // MODIFIED: Update state directly
-                        onChange={e => setIsPublic(e.target.value)}
-                        required
+                        value={isPublic}
+                        onChange={e => setIsPublic(e.target.value)}
+                        onBlur={handleBlurValidation} // ADDED validation on blur
+                        required
+                        error={isPublicError} // ADDED error prop
                     >
-                        {/* ADDED: New placeholder option with a distinct value */}
-                        <option value="placeholder">Select category</option>
+                        <option value="placeholder">Select visibility</option>
                         <option value="TRUE">Public</option>
                         <option value="FALSE">Private</option>
                     </FormInput>
 
-                    {/* Image Upload (MODIFIED TO USE CUSTOM COMPONENT) */}
-                    <CustomFileUpload onFileChange={setImages} />
+                    {/* Image Upload */}
+                    <CustomFileUpload 
+                        onFileChange={setImages} 
+                        resetKey={imageResetKey}
+                    />
 
                     {/* Submit Button */}
-                    <SubmitButton />
+                    <SubmitButton />
                 </form>
             </div> 
+            
+            {/* NEW MODAL RENDER 9: Add the SuccessModal outside the form/layout */}
+            <SuccessModal 
+                isOpen={showSuccessModal} 
+                onClose={handleCloseModal} 
+            />
+
         </StudentLayout>
     );
 };

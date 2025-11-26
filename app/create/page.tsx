@@ -279,7 +279,11 @@ const FormInput: React.FC<FormInputProps> = ({ type = 'text', placeholder, value
                 sx={{ ...muiInputSx }}
                 required={required}
                 InputLabelProps={{ shrink: false, style: { opacity: 0 } }} 
-                displayEmpty
+
+                // ADDED: Display empty prop to show placeholder when value is empty
+                SelectProps={{
+                    displayEmpty: true,
+                }} 
             >
                 {React.Children.map(children, child => {
                     if (React.isValidElement(child) && child.type === 'option') {

@@ -24,7 +24,7 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
   
   // --- Profile Menu State ---
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
-  const [menuMode, setMenuMode] = useState<'main' | 'edit'>('main'); 
+  const [menuMode, setMenuMode] = useState<'main' | 'edit' | 'password'>('main'); 
   const profileMenuRef = useRef<HTMLDivElement>(null);
 
   // --- Hover/UI State ---
@@ -161,7 +161,7 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
                   backgroundColor: 'white',
                   borderRadius: '12px',
                   boxShadow: '0 4px 20px rgba(0,0,0,0.15)',
-                  width: menuMode === 'edit' ? '300px' : '220px', 
+                  width: menuMode === 'main' ? '220px' : '300px', 
                   padding: '8px',
                   zIndex: 1001,
                   border: '1px solid #eee',
@@ -169,7 +169,7 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
                 }}
               >
                 {/* === MAIN MENU VIEW === */}
-                {menuMode === 'main' ? (
+                {menuMode === 'main' && (
                   <>
                     <div style={{ padding: '8px 12px', borderBottom: '1px solid #eee', marginBottom: '5px' }}>
                         <p style={{ fontSize: '14px', fontWeight: 'bold', margin: 0 }}>Student Account</p>
@@ -199,7 +199,7 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
                     </button>
 
                     <button
-                      onClick={() => router.push('/studentSetting/password')} 
+                      onClick={() => setMenuMode('password')} 
                       style={{
                         width: '100%',
                         textAlign: 'left',
@@ -243,8 +243,10 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
                       <FaSignOutAlt size={14} /> Sign Out
                     </button>
                   </>
-                ) : (
-                  /* === EDIT PROFILE VIEW === */
+                )}
+
+                {/* === EDIT PROFILE VIEW === */}
+                {menuMode === 'edit' && (
                   <div style={{ padding: '10px 5px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', marginBottom: '15px', paddingBottom: '10px', borderBottom: '1px solid #eee' }}>
                       <FaArrowLeft 
@@ -291,6 +293,68 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
 
                     <Button
                       onClick={() => {
+                        setMenuMode('main');
+                      }}
+                      variant="contained"
+                      fullWidth
+                      sx={{
+                        backgroundColor: '#491d74',
+                        color: 'white',
+                        borderRadius: '50px',
+                        textTransform: 'none',
+                        fontWeight: 'bold',
+                        marginTop: '5px',
+                        padding: '10px',
+                        boxShadow: 'none',
+                        '&:hover': {
+                          backgroundColor: '#371554' 
+                        }
+                      }}
+                    >
+                      Save Changes
+                    </Button>
+                  </div>
+                )}
+
+                {/* === CHANGE PASSWORD VIEW === */}
+                {menuMode === 'password' && (
+                  <div style={{ padding: '10px 5px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '15px', paddingBottom: '10px', borderBottom: '1px solid #eee' }}>
+                      <FaArrowLeft 
+                        size={14} 
+                        style={{ cursor: 'pointer', color: '#666', marginRight: '10px' }} 
+                        onClick={() => setMenuMode('main')}
+                      />
+                      <span style={{ fontWeight: 'bold', fontSize: '14px' }}>Change Password</span>
+                    </div>
+
+                    <TextField
+                      label="Current Password"
+                      type="password"
+                      size="small"
+                      fullWidth
+                      sx={inputSx}
+                    />
+
+                    <TextField
+                      label="New Password"
+                      type="password"
+                      size="small"
+                      fullWidth
+                      sx={inputSx}
+                    />
+
+                    <TextField
+                      label="Confirm New Password"
+                      type="password"
+                      size="small"
+                      fullWidth
+                      sx={inputSx}
+                    />
+
+                    <Button
+                      onClick={() => {
+                        // Handle Password Change Logic Here
                         setMenuMode('main');
                       }}
                       variant="contained"

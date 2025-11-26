@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, FormEvent, useRef, DragEvent, ChangeEvent, useEffect } from 'react';
+import React, { useState, FormEvent, useRef, DragEvent, ChangeEvent } from 'react';
 import StudentLayout from '../../components/studentLayout';
 import { TextField, MenuItem } from '@mui/material'; 
 import { PiX } from 'react-icons/pi';
@@ -67,29 +67,14 @@ interface FormInputProps {
 // --- CustomFileUpload Component (Unchanged) ---
 interface CustomFileUploadProps {
     onFileChange: (files: FileList | null) => void;
-    // MODIFICATION 1: Add a prop to trigger the reset
-    resetKey: number;
 }
 
-const CustomFileUpload: React.FC<CustomFileUploadProps> = ({ onFileChange, resetKey }) => {
+const CustomFileUpload: React.FC<CustomFileUploadProps> = ({ onFileChange }) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [isDragOver, setIsDragOver] = useState(false);
     const [fileName, setFileName] = useState<string | null>(null);
     const [isHovered, setIsHovered] = useState(false); 
     const PURPLE = '#491d74';
-
-    // MODIFICATION 2: Add useEffect to listen for the resetKey change
-    useEffect(() => {
-        // This runs every time the key changes on the parent component
-        setFileName(null);
-        
-        // Manually clear the hidden HTML input element value
-        if (fileInputRef.current) {
-            fileInputRef.current.value = '';
-        }
-        // Ensure parent state is also cleared in case file selection was canceled
-        onFileChange(null);
-    }, [resetKey]);
 
     const handleFileSelect = (files: FileList | null) => {
         if (files && files.length > 0) {
@@ -351,81 +336,6 @@ const FormInput: React.FC<FormInputProps> = ({ type = 'text', placeholder, value
 };
 // --- END: FormInput Helper Component (Modified) ---
 
-interface SuccessModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-}
-
-const SuccessModal: React.FC<SuccessModalProps> = ({ isOpen, onClose }) => {
-    if (!isOpen) return null;
-
-    const PURPLE = '#491d74';
-    const DARKER_PURPLE = '#371554';
-
-    const modalStyle: React.CSSProperties = {
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        zIndex: 1000,
-    };
-
-    const contentStyle: React.CSSProperties = {
-        backgroundColor: 'white',
-        padding: '30px 40px',
-        borderRadius: '15px',
-        textAlign: 'center',
-        boxShadow: '0 10px 25px rgba(0, 0, 0, 0.2)',
-        maxWidth: '400px',
-        width: '90%',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-    };
-
-    const buttonStyle: React.CSSProperties = {
-        backgroundColor: PURPLE,
-        color: 'white',
-        padding: '10px 20px',
-        width: '100%',
-        borderRadius: '50px',
-        fontWeight: 'bold',
-        cursor: 'pointer',
-        border: 'none',
-        marginTop: '20px',
-        transition: 'background-color 0.2s',
-    };
-
-    return (
-        <div style={modalStyle} onClick={onClose}>
-            <div style={contentStyle} onClick={(e) => e.stopPropagation()}>
-                <div style={{ fontSize: '4rem', color: '#10B981', marginBottom: '15px' }}>
-                    ✅ 
-                </div>
-                <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', color: PURPLE, margin: '0 0 10px 0' }}>
-                    Complaint Successfully Submitted!
-                </h2>
-                <p style={{ color: '#666', marginBottom: '20px' }}>
-                    Your complaint has been recorded and is now awaiting review.
-                </p>
-                <button
-                    onClick={onClose}
-                    style={buttonStyle}
-                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = DARKER_PURPLE}
-                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = PURPLE}
-                >
-                    Close
-                </button>
-            </div>
-        </div>
-    );
-};
-
 
 const CreatePage: React.FC = () => {
     
@@ -436,12 +346,6 @@ const CreatePage: React.FC = () => {
     const [category, setCategory] = useState('placeholder');
     const [isPublic, setIsPublic] = useState('placeholder'); 
     const [images, setImages] = useState<FileList | null>(null);
-
-    // MODIFICATION 3: Add new state to act as a reset trigger key
-    const [imageResetKey, setImageResetKey] = useState(0);
-
-    // NEW MODIFICATION 6: State for controlling the success modal
-    const [showSuccessModal, setShowSuccessModal] = useState(false);
     
     // --- STATE FOR ERROR MESSAGES (NEW) ---
     const [titleError, setTitleError] = useState<string | null>(null);
@@ -450,11 +354,6 @@ const CreatePage: React.FC = () => {
     const [categoryError, setCategoryError] = useState<string | null>(null);
     const [isPublicError, setIsPublicError] = useState<string | null>(null);
     const [generalMessage, setGeneralMessage] = useState('');
-
-    // NEW FUNCTION 7: Handler to close the modal
-    const handleCloseModal = () => {
-        setShowSuccessModal(false);
-    };
 
 
     // --- VALIDATION FUNCTION (NEW) ---
@@ -515,7 +414,7 @@ const CreatePage: React.FC = () => {
         // If validation passes:
         // In a real app, this would send data to the backend.
         console.log("Validation passed. Submitting data:", { title, description, hostelLocation, category, isPublic, images });
-        //setGeneralMessage("✅ Complaint submitted successfully!");
+        setGeneralMessage("✅ Complaint submitted successfully! (This is a placeholder message)");
 
         // Clear form (or redirect)
         setTitle('');
@@ -524,12 +423,6 @@ const CreatePage: React.FC = () => {
         setCategory('placeholder');
         setIsPublic('placeholder');
         setImages(null);
-
-        // MODIFICATION 4: Increment the key to trigger the useEffect in CustomFileUpload
-        setImageResetKey(prev => prev + 1);
-        
-        // NEW MODIFICATION 8: Show the success modal instead of the general message
-        setShowSuccessModal(true);
     };
 
     // --- Helper function to call validation for individual fields on blur ---
@@ -649,22 +542,12 @@ const CreatePage: React.FC = () => {
                     </FormInput>
 
                     {/* Image Upload */}
-                    <CustomFileUpload 
-                        onFileChange={setImages} 
-                        resetKey={imageResetKey}
-                    />
+                    <CustomFileUpload onFileChange={setImages} />
 
                     {/* Submit Button */}
                     <SubmitButton />
                 </form>
             </div> 
-            
-            {/* NEW MODAL RENDER 9: Add the SuccessModal outside the form/layout */}
-            <SuccessModal 
-                isOpen={showSuccessModal} 
-                onClose={handleCloseModal} 
-            />
-
         </StudentLayout>
     );
 };

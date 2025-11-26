@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, FormEvent, useRef, DragEvent, ChangeEvent } from 'react';
+import React, { useState, FormEvent, useRef, DragEvent, ChangeEvent, useEffect } from 'react';
 import StudentLayout from '../../components/studentLayout';
 import { TextField, MenuItem } from '@mui/material'; 
 import { PiX } from 'react-icons/pi';
@@ -67,14 +67,28 @@ interface FormInputProps {
 // --- CustomFileUpload Component (Unchanged) ---
 interface CustomFileUploadProps {
     onFileChange: (files: FileList | null) => void;
+    resetKey: number;
 }
 
-const CustomFileUpload: React.FC<CustomFileUploadProps> = ({ onFileChange }) => {
+const CustomFileUpload: React.FC<CustomFileUploadProps> = ({ onFileChange, resetKey }) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [isDragOver, setIsDragOver] = useState(false);
     const [fileName, setFileName] = useState<string | null>(null);
     const [isHovered, setIsHovered] = useState(false); 
     const PURPLE = '#491d74';
+
+    // MODIFICATION 2: Add useEffect to listen for the resetKey change
+    useEffect(() => {
+        // This runs every time the key changes on the parent component
+        setFileName(null);
+        
+        // Manually clear the hidden HTML input element value
+        if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+        }
+        // Ensure parent state is also cleared in case file selection was canceled
+        onFileChange(null);
+    }, [resetKey]);
 
     const handleFileSelect = (files: FileList | null) => {
         if (files && files.length > 0) {
@@ -350,6 +364,9 @@ const CreatePage: React.FC = () => {
     const [category, setCategory] = useState('placeholder');
     const [isPublic, setIsPublic] = useState('placeholder'); 
     const [images, setImages] = useState<FileList | null>(null);
+
+    // MODIFICATION 3: Add new state to act as a reset trigger key
+    const [imageResetKey, setImageResetKey] = useState(0);
     
     // --- STATE FOR ERROR MESSAGES (NEW) ---
     const [titleError, setTitleError] = useState<string | null>(null);
@@ -427,6 +444,9 @@ const CreatePage: React.FC = () => {
         setCategory('placeholder');
         setIsPublic('placeholder');
         setImages(null);
+
+        // MODIFICATION 4: Increment the key to trigger the useEffect in CustomFileUpload
+        setImageResetKey(prev => prev + 1);
     };
 
     // --- Helper function to call validation for individual fields on blur ---
@@ -546,7 +566,10 @@ const CreatePage: React.FC = () => {
                     </FormInput>
 
                     {/* Image Upload */}
-                    <CustomFileUpload onFileChange={setImages} />
+                    <CustomFileUpload 
+                        onFileChange={setImages} 
+                        resetKey={imageResetKey}   
+                    />
 
                     {/* Submit Button */}
                     <SubmitButton />

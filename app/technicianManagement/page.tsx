@@ -104,6 +104,9 @@ const TechnicianManagementPage: React.FC = () => {
   const [tempFilterSpecialization, setTempFilterSpecialization] = useState('all');
   const [tempFilterAvailability, setTempFilterAvailability] = useState('all');
 
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [deleteStaffId, setDeleteStaffId] = useState<string | null>(null);
+
   const [isAddEditDialogOpen, setIsAddEditDialogOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false); // true for edit, false for add
   const [formData, setFormData] = useState({
@@ -174,6 +177,10 @@ const TechnicianManagementPage: React.FC = () => {
     setGridKey(prev => prev + 1); // force remount
   };
 
+  // Inside your component, add this state:
+const [showDeleteButton, setShowDeleteButton] = useState(false);
+
+
   const handleOpenEditDialog = (tech: Technicians) => {
     setFormData({
       tech_image_url: tech.tech_image_url,
@@ -184,6 +191,7 @@ const TechnicianManagementPage: React.FC = () => {
     });
     setIsEditMode(true);
     setIsAddEditDialogOpen(true);
+    setShowDeleteButton(true);
   };
 
   const handleOpenDialog = (tech: Technicians) => {
@@ -225,6 +233,8 @@ const TechnicianManagementPage: React.FC = () => {
   setIsAvailabilityDialogOpen(true);
 };
 
+const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
 const handleConfirmChange = async () => {
     if (technicianToUpdate && newAvailability !== null) {
       // Close dialog
@@ -235,7 +245,7 @@ const handleConfirmChange = async () => {
         .update({ availability: newAvailability })
         .eq('staff_id', technicianToUpdate.staff_id);
       if (error) {
-        alert('Error updating availability');
+        setErrorMessage('Error changing technician availability');
       } else {
         // Update local state
         setAllTechnicians(prev => prev.map(t => t.staff_id === technicianToUpdate.staff_id ? { ...t, availability: newAvailability } : t));
@@ -255,6 +265,7 @@ const handleConfirmChange = async () => {
     setIsFilterDialogOpen(true);
   };
 
+  
   const handleOpenAddDialog = () => {
     setFormData({
       tech_image_url: '',
@@ -265,6 +276,7 @@ const handleConfirmChange = async () => {
     });
     setIsEditMode(false);
     setIsAddEditDialogOpen(true);
+    setShowDeleteButton(false);
   };
 
   const handleFullNameChange = (value) => {
@@ -301,10 +313,11 @@ const handleConfirmChange = async () => {
         })
         .eq('staff_id', formData.staff_id);
       if (error) {
-        alert('Error updating technician');
+        setErrorMessage('Error updating technician');
       } else {
         // Refresh list
         fetchTechnicians();
+        setSuccessMessage('Technician updated successfully');
         setIsAddEditDialogOpen(false);
       }
     } else {
@@ -320,51 +333,77 @@ const handleConfirmChange = async () => {
           availability: true, // default to "Available"
         });
       if (error) {
-        alert('Error adding technician');
+        setErrorMessage('Error adding technician');
       } else {
         // Refresh list
         fetchTechnicians();
+        setSuccessMessage('Technician added successfully');
         setIsAddEditDialogOpen(false);
       }
     }
   };
 
   const handleDeleteTechnician = async (staffId: string) => {
-    const confirmDelete = window.confirm("Are you sure you want to delete this technician? Click OK to confirm, Cancel to abort.");
-    if (!confirmDelete) return;
+  console.log('Attempting to delete staff_id:', staffId);
+  const confirmDelete = window.confirm("Are you sure you want to delete this technician? Click OK to confirm, Cancel to abort.");
+  if (!confirmDelete) return;
 
-    // Double confirmation
-    const secondConfirm = window.confirm("This action cannot be undone. Confirm delete?");
-    if (!secondConfirm) return;
+  // Double confirmation
+  const secondConfirm = window.confirm("This action cannot be undone. Confirm delete?");
+  if (!secondConfirm) return;
 
-    // Proceed with delete
+  // Call delete
+  const { error } = await supabase
+    .from('technician')
+    .delete()
+    .eq('staff_id', staffId);
+
+  if (error) {
+    console.error('Delete error:', error);
+    alert('Error deleting technician');
+  } else {
+    console.log('Deleted staff_id:', staffId);
+    // Refresh the list
+    fetchTechnicians();
+    alert('Technician deleted successfully');
+  }
+};
+
+  async function fetchTechnicians() {
+  setLoading(true);
+  const { data, error } = await supabase
+    .from('technician')
+    .select('tech_image_url, tech_name, staff_id, specialization, tech_phone, availability');
+  if (error) {
+    console.error('Error fetching technicians:', error);
+  } else if (data) {
+    setAllTechnicians(data as Technicians[]);
+  }
+  setLoading(false);
+}
+
+  const handleOpenDeleteDialog = (staffId: string) => {
+    setDeleteStaffId(staffId);
+    setIsDeleteDialogOpen(true);
+    setIsAddEditDialogOpen(false);
+
+  };
+
+  const handleConfirmDelete = async (staffId: string) => {
+    console.log('Confirmed delete for staff_id:', staffId);
     const { error } = await supabase
       .from('technician')
       .delete()
       .eq('staff_id', staffId);
-
     if (error) {
-      alert('Error deleting technician');
+      console.error('Delete error:', error);
+      setErrorMessage('Error deleting technician');
     } else {
-      // Refresh list after delete
       fetchTechnicians();
-      alert('Technician deleted successfully');
+      setSuccessMessage('Technician deleted successfully');
     }
   };
-
-  async function fetchTechnicians() {
-      setLoading(true);
-      const { data, error } = await supabase
-        .from('technician')
-        .select('tech_image_url, tech_name, staff_id, specialization, tech_phone, availability');
-      if (error) {
-        console.error('Error fetching technicians:', error);
-      } else if (data) {
-        setAllTechnicians(data as Technicians[]);
-      }
-      setLoading(false);
-    }
-
+  
   {/* COPY THIS USE EFFECT */}
   useEffect(() => {
     // Handle resize
@@ -385,6 +424,54 @@ const handleConfirmChange = async () => {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
+
+  useEffect(() => {
+    if (successMessage) {
+      const timer = setTimeout(() => {
+        setSuccessMessage(null);
+      }, 3000); // 3 seconds
+      return () => clearTimeout(timer);
+    }
+  }, [successMessage]);
+
+  useEffect(() => {
+    if (errorMessage) {
+      const timer = setTimeout(() => {
+        setErrorMessage(null);
+      }, 5000); // 5 seconds
+      return () => clearTimeout(timer);
+    }
+  }, [errorMessage]);
+
+  useEffect(() => {
+  const subscription = supabase
+    .channel('public:technician')
+    .on(
+      'postgres_changes',
+      {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'technician',
+      },
+      (payload: { new: Technicians }) => {
+        setAllTechnicians((prevTechnicians: Technicians[]) => {
+          const index = prevTechnicians.findIndex(t => t.staff_id === payload.new.staff_id);
+          if (index !== -1) {
+            const updatedTechnicians = [...prevTechnicians];
+            updatedTechnicians[index] = payload.new;
+            return updatedTechnicians;
+          } else {
+            return [...prevTechnicians, payload.new];
+          }
+        });
+      }
+    )
+    .subscribe();
+
+  return () => {
+    supabase.removeChannel(subscription);
+  };
+}, []);
 
   useEffect(() => {
     // Filter logic
@@ -417,6 +504,8 @@ const handleConfirmChange = async () => {
 
     setTechnicians(filtered);
   }, [searchTerm, allTechnicians, filterSpecialization, filterAvailability]);
+
+  
 
 
   // Define columns for DataGrid
@@ -667,7 +756,7 @@ const handleConfirmChange = async () => {
               <TextField
                 variant="outlined"
                 size="small"
-                placeholder="Search by title, ID, category..."
+                placeholder="Search by Full Name, Specialization, Staff ID..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 InputProps={{
@@ -956,30 +1045,46 @@ const handleConfirmChange = async () => {
             <DialogTitle sx={{typography:'h6'}} gutterBottom>
               {isEditMode ? 'Edit Technician' : 'Add New Technician'}
             </DialogTitle>
-            {/* Profile Image URL */}
-            <TextField
-              label="Profile Image"
-              fullWidth
-              size='small'
-              sx={{ ...customTextFieldSx, width: '100%' }}
-              value={formData.tech_image_url}
-              onChange={(e) => setFormData({ ...formData, tech_image_url: e.target.value })}
-            />
-            {/* Show image preview with default placeholder */}
+            {/* Profile Image */}
+              <input
+                accept="image/*"
+                style={{ display: 'none' }}
+                id="profile-image-upload"
+                type="file"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                      setFormData(prev => ({ ...prev, tech_image_url: reader.result as string }));
+                    };
+                    reader.readAsDataURL(file);
+                  }
+                }}
+              />
+
+              {/* Label acting as button */}
+              <label htmlFor="profile-image-upload" style={{ cursor: 'pointer' }}>
+                <Button variant="contained" component="span" 
+                sx={{bgcolor: 'var(--color-primary-purple)', 
+                  borderRadius: '50px', 
+                  textTransform: 'none', }}
+                >
+                  Upload Profile Picture
+                </Button>
+              </label>
+
+            {/* Show the preview of the selected image */}
             <div style={{ marginTop: '10px' }}>
               {formData.tech_image_url && (
-                <div style={{ marginTop: '10px' }}>
-                  <img
-                    src={formData.tech_image_url}
-                    alt="Profile Preview"
-                    style={{ width: '100px', height: '100px', objectFit: 'cover', borderRadius: '8px' }}
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = 'https://via.placeholder.com/100?text=Example';
-                    }}
-                  />
-                </div>
+                <img
+                  src={formData.tech_image_url}
+                  alt="Profile Preview"
+                  style={{ width: '100px', height: '100px', objectFit: 'cover', borderRadius: '8px' }}
+                />
               )}
             </div>
+
             {/* Full Name */}
             <TextField
               label="Full Name"
@@ -1043,17 +1148,19 @@ const handleConfirmChange = async () => {
             >
               Cancel
             </Button>
-            <Button
-              onClick={() => handleDeleteTechnician(formData.staff_id)}
-              variant="contained" 
+            {showDeleteButton && (
+              <Button
+                onClick={() => handleOpenDeleteDialog(formData.staff_id)}
+                variant="contained" 
                 sx={{ 
                   bgcolor: 'red', 
                   borderRadius: '50px', 
                   textTransform: 'none',
                 }}
-            >
-              Delete
-            </Button>
+              >
+                Delete
+              </Button>
+            )}
             <Button
               onClick={handleSaveTechnician}
               variant="contained" 
@@ -1064,6 +1171,34 @@ const handleConfirmChange = async () => {
                 }}
             >
               {isEditMode ? 'Save' : 'Add'}
+            </Button>
+          </DialogActions>
+        </Dialog>
+        <Dialog
+          open={isDeleteDialogOpen}
+          onClose={() => setIsDeleteDialogOpen(false)}
+        >
+          <DialogContent sx={{ padding: '20px' }}>
+            <Typography>Are you sure you want to delete this technician? This action cannot be undone.</Typography>
+          </DialogContent>
+          <DialogActions>
+            <Button
+              onClick={() => setIsDeleteDialogOpen(false)}
+              sx={{ color: 'gray', borderRadius: '50px', textTransform: 'none' }}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={() => {
+                if (deleteStaffId) {
+                  handleConfirmDelete(deleteStaffId);
+                }
+                setIsDeleteDialogOpen(false);
+              }}
+              variant="contained"
+              sx={{ bgcolor: 'red', borderRadius: '50px', textTransform: 'none' }}
+            >
+              Delete
             </Button>
           </DialogActions>
         </Dialog>
@@ -1092,6 +1227,36 @@ const handleConfirmChange = async () => {
                 fontSize: '16px',
               }}
               onClick={() => setSuccessMessage(null)}
+              aria-label="Close"
+            >
+              &times;
+            </button>
+          </div>
+        )}
+
+        {errorMessage && (
+          <div style={{
+            position: 'fixed',
+            bottom: 20,
+            right: 20,
+            backgroundColor: '#f44336', // red color
+            color: 'white',
+            padding: '10px 20px',
+            borderRadius: '8px',
+            zIndex: 9999,
+            boxShadow: '0 2px 10px rgba(0,0,0,0.3)',
+          }}>
+            {errorMessage}
+            <button
+              style={{
+                marginLeft: 10,
+                background: 'none',
+                border: 'none',
+                color: 'white',
+                cursor: 'pointer',
+                fontSize: '16px',
+              }}
+              onClick={() => setErrorMessage(null)}
               aria-label="Close"
             >
               &times;

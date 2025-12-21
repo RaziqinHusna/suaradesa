@@ -285,7 +285,7 @@ const sortedComplaints = [...filteredComplaints];
                 <TextField
                   variant="outlined"
                   size="small"
-                  placeholder="Search by title, ID, category..."
+                  placeholder="Search by keywords..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   InputProps={{

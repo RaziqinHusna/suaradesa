@@ -52,7 +52,7 @@ const Item = styled(Paper)(({ theme }) => ({
 
 // --- INTERFACES ---
 interface Complaint {
-  id: number;
+  complaint_id: number;
   created_at: string;
   user_id: number;
   complaint_title: string;
@@ -217,6 +217,12 @@ const ComplaintManagementPage: React.FC = () => {
     setIsDialogOpen(false);
     setSelectedComplaint(null);
     setStudentInfo(null); 
+
+    if (searchParams.get('search')) {
+      const params = new URLSearchParams(searchParams.toString());
+      params.delete('search');
+      router.replace(`/complaintManagement?${params.toString()}`);
+    }
   };
 
   const handleUpdateComplaint = async () => {
@@ -232,11 +238,16 @@ const ComplaintManagementPage: React.FC = () => {
     const { error } = await supabase
       .from('complaint_form')
       .update(updateData)
-      .eq('id', selectedComplaint.id);
+      .eq('complaint_id', selectedComplaint.complaint_id);
 
     if (error) {
       console.error('Error updating complaint:', error);
     } else {
+      if (searchParams.get('search')) {
+        const params = new URLSearchParams(searchParams.toString());
+        params.delete('search');
+        router.replace(`/complaintManagement?${params.toString()}`);
+      }
       await fetchComplaints(); 
       handleCloseDialog();
     }
@@ -284,7 +295,15 @@ const ComplaintManagementPage: React.FC = () => {
             setFilterStatus(statusParam);
         }
     }
-  }, [searchParams]);
+    const searchId = searchParams.get('search');
+      if (searchId && !loading && allComplaints.length > 0 && !isDialogOpen) {
+        setSearchTerm(searchId);
+        const targetComplaint = allComplaints.find(c => c.complaint_id === Number(searchId));
+        if (targetComplaint) {
+            handleOpenDialog(targetComplaint);
+        }
+    }
+  }, [searchParams, loading, allComplaints]);
 
   // --- STYLES ---
 
@@ -383,7 +402,7 @@ const ComplaintManagementPage: React.FC = () => {
       const lowerCaseSearch = searchTerm.toLowerCase();
       filtered = filtered.filter(complaint =>
         complaint.complaint_title.toLowerCase().includes(lowerCaseSearch) ||
-        complaint.id.toString().includes(lowerCaseSearch) ||
+        complaint.complaint_id.toString().includes(lowerCaseSearch) ||
         complaint.complaint_category.toLowerCase().includes(lowerCaseSearch)
       );
     }
@@ -431,7 +450,7 @@ const ComplaintManagementPage: React.FC = () => {
   // 1. MOBILE COLUMNS (<768px)
   const mobileColumns: GridColDef[] = [
     { 
-      field: 'id', 
+      field: 'complaint_id', 
       headerName: 'ID', 
       flex: 0.5, 
       minWidth: 50,
@@ -476,7 +495,7 @@ const ComplaintManagementPage: React.FC = () => {
 
   // 2. TABLET COLUMNS (768px - 1100px)
   const tabletColumns: GridColDef[] = [
-    { field: 'id', headerName: 'ID', flex: 0.5, minWidth: 50 },
+    { field: 'complaint_id', headerName: 'ID', flex: 0.5, minWidth: 50 },
     { field: 'complaint_title', headerName: 'Title', flex: 2, minWidth: 140 },
     { field: 'complaint_category', headerName: 'Category', flex: 1, minWidth: 100 },
     { 
@@ -519,7 +538,7 @@ const ComplaintManagementPage: React.FC = () => {
 
   // 3. DESKTOP COLUMNS (>1100px)
   const desktopColumns: GridColDef[] = [
-    { field: 'id', headerName: 'ID', flex: 0.5, minWidth: 80 },
+    { field: 'complaint_id', headerName: 'ID', flex: 0.5, minWidth: 80 },
     { 
       field: 'created_at', 
       headerName: 'Submitted', 
@@ -926,7 +945,7 @@ const ComplaintManagementPage: React.FC = () => {
                 key={isMobile ? 'mobile-grid' : 'desktop-grid'} 
                 rows={complaints} 
                 columns={columns} 
-                getRowId={(row) => row.id}
+                getRowId={(row) => row.complaint_id}
                 paginationModel={paginationModel}
                 onPaginationModelChange={setPaginationModel}
                 loading={loading}

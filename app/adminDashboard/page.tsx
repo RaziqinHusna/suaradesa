@@ -43,7 +43,7 @@ const VAR_BLACK = 'var(--color-black)';
 
 // --- INTERFACES ---
 interface Complaint {
-  id: number;
+  complaint_id: number;
   created_at: string; 
   complaint_status: string; 
   complaint_category: string; 
@@ -186,26 +186,63 @@ const AdminDashboardPage: React.FC = () => {
   const [realComplaints, setRealComplaints] = useState<Complaint[]>([]); 
   const [isDataLoading, setIsDataLoading] = useState(true); 
 
+  const [kpiStats, setKpiStats] = useState({ new: 0, stuck: 0, closed: 0, total: 0 });
+  const [pieData, setPieData] = useState<{name: string, value: number, color: string}[]>([]);
+  const [popularComplaints, setPopularComplaints] = useState<Complaint[]>([]);
+
   // --- FETCH DATA ---
-  const fetchComplaintsData = useCallback(async () => {
-      setIsDataLoading(true);
-      const { data, error } = await supabase
-          .from('complaint_form')
-          .select('*')
-          .order('created_at', { ascending: false });
+  const fetchDashboardData = useCallback(async () => {
+    setIsDataLoading(true);
 
-      if (error) {
-          console.error('Error fetching complaints:', error);
-          setRealComplaints([]); 
-      } else if (data) {
-          setRealComplaints(data as Complaint[]); 
-      }
-      setIsDataLoading(false);
-  }, []);
+    // Calculate the start date based on the selected timePeriod
+    const startDate = getStartDate(timePeriod);
+    // If startDate is null (All Time), use a very old date (e.g., epoch 0)
+    const effectiveDate = startDate ? startDate.toISOString() : '1970-01-01T00:00:00Z';
 
-  const handleTimePeriodChange = (event: SelectChangeEvent<string>) => {
-    setTimePeriod(event.target.value);
-  };
+    try {
+        // --- REQUEST A: Analytics (Call the RPC we made) ---
+        const { data: statsData, error: statsError } = await supabase
+            .rpc('get_dashboard_stats', { start_date: effectiveDate });
+
+        if (statsError) throw statsError;
+
+        if (statsData) {
+            setKpiStats(statsData.kpis);
+            
+            const processedPieData = (statsData.category_counts || []).map((item: any) => ({
+                name: item.name || 'Other',
+                value: item.value,
+                color: CATEGORY_COLORS[item.name] || '#9E9E9E'
+            }));
+            setPieData(processedPieData);
+        }
+
+        // --- REQUEST B: High Popularity List (Standard Query) ---
+        let query = supabase
+            .from('complaint_form')
+            .select('*')
+            .neq('complaint_status', 'Closed Case') 
+            .eq('complaint_is_private', false)
+            .gte('created_at', effectiveDate)       
+            .order('complaint_upvote', { ascending: false, nullsFirst: false }) 
+            .limit(5);                              
+
+        const { data: popularData, error: popularError } = await query;
+
+        if (popularError) throw popularError;
+        setPopularComplaints(popularData as Complaint[]);
+
+    } catch (error) {
+        console.error('Error fetching dashboard data:', error);
+    } finally {
+        setIsDataLoading(false);
+    }
+}, [timePeriod]); // Re-run whenever timePeriod changes
+
+// 3. Use Effect
+useEffect(() => {
+    fetchDashboardData();
+}, [fetchDashboardData]);
 
   // --- FILTER & KPI CALCULATIONS ---
   const filteredComplaints = useMemo(() => {
@@ -228,43 +265,12 @@ const AdminDashboardPage: React.FC = () => {
   }, [filteredComplaints]);
 
   const kpiData = useMemo(() => [
-    { title: 'New Complaints', value: kpiValues.newComplaints, icon: <FaExclamationCircle />, color: '#f44336', key: 'new' }, 
-    { title: 'Stuck Complaints', value: kpiValues.stuckComplaints, icon: <FaWrench />, color: '#ff9800', key: 'stuck' },       
-    { title: 'Closed Complaints', value: kpiValues.closedComplaints, icon: <FaCheckCircle />, color: '#4caf50', key: 'closed' }, 
-    { title: 'Total Complaints', value: kpiValues.totalComplaints, icon: <FaClipboardList />, color: VAR_PURPLE, key: 'total' }, 
-  ], [kpiValues]);
+  { title: 'New Complaints', value: kpiStats.new, icon: <FaExclamationCircle />, color: '#f44336', key: 'new' }, 
+  { title: 'Stuck Complaints', value: kpiStats.stuck, icon: <FaWrench />, color: '#ff9800', key: 'stuck' },       
+  { title: 'Closed Complaints', value: kpiStats.closed, icon: <FaCheckCircle />, color: '#4caf50', key: 'closed' }, 
+  { title: 'Total Complaints', value: kpiStats.total, icon: <FaClipboardList />, color: VAR_PURPLE, key: 'total' }, 
+], [kpiStats]);
 
-
-  const pieChartData = useMemo(() => {
-    const initialData: { [key: string]: number } = {
-        'Plumbing': 0, 'Electrical': 0, 'Furniture': 0, 'Locksmith': 0, 
-        'Network': 0, 'Appliance': 0, 'General': 0, 'Pest': 0,
-        'Civil': 0, 'Landscape': 0 
-    };
-    filteredComplaints.forEach(c => {
-        const category = c.complaint_category || 'Other'; 
-        if (initialData.hasOwnProperty(category)) {
-            initialData[category]++;
-        }
-    });
-    return Object.keys(initialData)
-        .map(name => ({
-            name,
-            value: initialData[name],
-            color: CATEGORY_COLORS[name] || '#999999',
-        }))
-        .filter(item => item.value > 0); 
-  }, [filteredComplaints]);
-
-  // --- POPULAR COMPLAINTS (PUBLIC ONLY) ---
-  const popularComplaints = useMemo(() => {
-    return filteredComplaints
-      .filter(c => c.complaint_is_private === false) 
-      .sort((a, b) => (b.complaint_upvote || 0) - (a.complaint_upvote || 0)) 
-      .slice(0, 5); 
-  }, [filteredComplaints]);
-
-  
   // --- NAVIGATION HANDLER ---
   const handleIconClick = (key: string) => {
     if (key === 'new') {
@@ -292,12 +298,10 @@ const AdminDashboardPage: React.FC = () => {
     };
     handleResize();
     window.addEventListener('resize', handleResize);
-    fetchComplaintsData();
+    fetchDashboardData();
     return () => window.removeEventListener('resize', handleResize);
-  }, [fetchComplaintsData]);
+  }, [fetchDashboardData]);
 
-
-  // --- Event Handler Type Fix ---
   const handlePieEnter = (_: any, index: number) => {
     setActiveIndex(index);
   };
@@ -470,7 +474,7 @@ const AdminDashboardPage: React.FC = () => {
                       {/* 2. PIE CHART (Category) */}
                       <Card sx={{ 
                         borderRadius: '25px', 
-                        height: { xs: '340px', md: '340px' }, 
+                        height: 'auto', 
                         flex: { md: 'none' }, 
                         background: VAR_WHITE, 
                         boxShadow: '0 4px 4px rgba(0, 0, 0, 0.05)',
@@ -480,31 +484,38 @@ const AdminDashboardPage: React.FC = () => {
                               <h2 style={{ margin: 0 }}>By Category</h2>
                           </Box>
                           <CardContent sx={{ pt: 0 }}>
-                              <Box sx={{ height: 260 }}> 
+                              <Box sx={{ height: { xs: 450, md: 350 }, width: '100%' }}> 
                                   <ResponsiveContainer width="100%" height="100%">
-                                      {/* FIX 1: Use dedicated handlers for PieChart events to ensure correct typing */}
-                                      <PieChart onMouseEnter={handlePieEnter} onMouseLeave={handlePieLeave}>
+                                      <PieChart>
                                           <Pie
-                                              data={pieChartData}
+                                              data={pieData}
                                               dataKey="value"
                                               nameKey="name"
                                               cx="50%"
-                                              cy="50%"
+                                              cy="45%"
                                               innerRadius={0} 
                                               outerRadius={100} 
                                               fill="#8884d8"
                                               label={renderCustomizedLabel}
                                               labelLine={false}
-                                              // FIX 2: This property is correctly placed here in the Pie component
+                                              // @ts-ignore
                                               activeIndex={activeIndex} 
+                                              
                                               activeShape={renderActiveShape}
+
+                                              onMouseEnter={handlePieEnter} 
+                                              onMouseLeave={handlePieLeave}
                                           >
-                                              {pieChartData.map((entry, index) => (
+                                              {pieData.map((entry, index) => (
                                                   <Cell key={`cell-${index}`} fill={entry.color} />
                                               ))}
                                           </Pie>
                                           <Tooltip formatter={(value, name, props) => [`${value} complaints`, name]} />
-                                          <Legend layout="horizontal" align="center" verticalAlign="bottom" wrapperStyle={{ paddingTop: '20px' }} />
+                                          <Legend 
+                                            layout="horizontal" 
+                                            align="center" 
+                                            verticalAlign="bottom" 
+                                            wrapperStyle={{ paddingTop: '20px' , width: '100%' }} />
                                       </PieChart>
                                   </ResponsiveContainer>
                               </Box>
@@ -517,27 +528,27 @@ const AdminDashboardPage: React.FC = () => {
 
                 {/* === RIGHT COLUMN (50%) - HIGH POPULARITY === */}
                 <Grid key="right-col" size={{ xs: 12, md: 6,}} sx={{ 
-                    height: 'auto',
-                    marginBottom: '20px'
+                    display: 'flex', 
+                    flexDirection: 'column',
+                    mb: { xs: 2, md: 0 }
                 }}>
                     <Card sx={{ 
                       borderRadius: '25px', 
-                      // RESPONSIVE HEIGHT: Auto on mobile, 570px on desktop
-                      height: { xs: 'auto', md: '570px' }, 
                       background: VAR_WHITE, 
                       boxShadow: '0 4px 4px rgba(0, 0, 0, 0.05)',
                       border: `1px solid ${grey[300]}`, 
                       display: 'flex', 
-                      flexDirection: 'column' 
+                      flexDirection: 'column', 
+                      height: { xs: 'auto', md: 'calc(100% - 115px)'},
+                      maxHeight: { md: `calc(100vh - 115px)`  }
                     }}>
                         <Box sx={{ px: 3, pt: 3, pb: 0 }}>
                             <h2 style={{ margin: 0 }}>High Popularity</h2>
                         </Box>
-                        {/* RESPONSIVE SCROLLING: Auto overflow and flex: 1 only on desktop */}
                         <CardContent sx={{ 
                             pt: 2, 
-                            overflowY: { xs: 'visible', md: 'auto' }, // Internal scroll on desktop
-                            flex: { xs: 'none', md: 1 } // Fill remaining space on desktop
+                            overflowY: 'auto',
+                            flex: 1
                         }}> 
                              {isDataLoading ? (
                                 <Box sx={{ display: 'flex', justifyContent: 'center', pt: 5 }}>
@@ -547,8 +558,8 @@ const AdminDashboardPage: React.FC = () => {
                                 <Stack spacing={2}>
                                     {popularComplaints.map((complaint) => (
                                         <Box 
-                                            key={complaint.id} 
-                                            onClick={() => handlePopularityCardClick(complaint.id)}
+                                            key={complaint.complaint_id} 
+                                            onClick={() => handlePopularityCardClick(complaint.complaint_id)}
                                             sx={{
                                               border: '1px solid #ccc',
                                               borderRadius: '8px',

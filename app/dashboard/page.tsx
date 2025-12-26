@@ -67,22 +67,22 @@ const DashboardPage: React.FC = () => {
     const [hoveredUpvote, setHoveredUpvote] = useState<{ [id: number]: boolean }>({});
 
     // --- 1. SESSION CHECK (In Student Dashboard) ---
-useEffect(() => {
-    const checkUser = async () => {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!session) {
-            router.push("/"); 
-        } else {
-            const role = session.user.user_metadata?.role || session.user.app_metadata?.role;
-            if (role === 'admin') {
-                router.push("/adminDashboard"); 
+    useEffect(() => {
+        const checkUser = async () => {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session) {
+                router.push("/"); 
             } else {
-                setAuthLoading(false);
+                const role = session.user.user_metadata?.role || session.user.app_metadata?.role;
+                if (role === 'admin') {
+                    router.push("/adminDashboard"); 
+                } else {
+                    setAuthLoading(false);
+                }
             }
-        }
-    };
-    checkUser();
-}, [router]);
+        };
+        checkUser();
+    }, [router]);
 
     // --- 2. FETCH COMPLAINTS ---
     useEffect(() => {
@@ -280,7 +280,7 @@ useEffect(() => {
       ) : (
         sortedComplaints.map((complaint) => (
           <div
-            key={complaint.id}
+            key={complaint.complaint_id}
             style={{
               border: "1px solid #ccc",
               borderRadius: "12px",

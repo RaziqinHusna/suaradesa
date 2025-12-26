@@ -19,6 +19,7 @@ import {
   MenuItem,
   Select, 
   SelectChangeEvent,
+  Typography,
   CircularProgress
 } from '@mui/material'; 
 import { styled } from '@mui/material/styles';
@@ -172,6 +173,8 @@ const renderActiveShape = (props: any) => {
 
 const AdminDashboardPage: React.FC = () => {
   const router = useRouter(); 
+  const [authLoading, setAuthLoading] = useState(true);
+
   const pathname = usePathname();
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
@@ -186,6 +189,66 @@ const AdminDashboardPage: React.FC = () => {
   const [realComplaints, setRealComplaints] = useState<Complaint[]>([]); 
   const [isDataLoading, setIsDataLoading] = useState(true); 
 
+   // --- 1. SECURITY: SESSION & ROLE CHECK ---
+  useEffect(() => {
+  const checkAdminAccess = async () => {
+    // 1. Get the current session
+    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+
+    if (sessionError || !session) {
+      router.push('/'); // No session -> Redirect to login/landing
+      return;
+    }
+
+    // 2. Check the role directly from user metadata
+    // Supabase stores custom data in user_metadata or app_metadata
+    const userRole = session.user.user_metadata?.role || session.user.app_metadata?.role;
+
+    console.log("Current User Email:", session.user.email);
+    console.log("Detected Role:", userRole);
+
+    if (userRole !== 'admin') {
+      // Logged in but not an admin -> Redirect to user dashboard
+      router.push('/dashboard'); 
+      return;
+    }
+
+    // 3. If we reached here, the user is an admin
+    setAuthLoading(false); 
+  };
+
+  checkAdminAccess();
+}, [router]);
+
+  // --- FETCH DATA ---
+  const fetchComplaintsData = useCallback(async () => {
+      setIsDataLoading(true);
+      const { data, error } = await supabase
+          .from('complaint_form')
+          .select('*')
+          .order('created_at', { ascending: false });
+
+      if (error) {
+          console.error('Error fetching complaints:', error);
+          setRealComplaints([]); 
+      } else if (data) {
+          setRealComplaints(data as Complaint[]); 
+      }
+      setIsDataLoading(false);
+  }, []);
+
+    useEffect(() => {
+    if (!authLoading) {
+      fetchComplaintsData();
+      const handleResize = () => {
+        setIsMobile(window.innerWidth < 768);
+        setIsVerySmallScreen(window.innerWidth < 480);
+      };
+      handleResize();
+      window.addEventListener('resize', handleResize);
+      return () => window.removeEventListener('resize', handleResize);
+    }
+  }, [authLoading, fetchComplaintsData]);
   const [kpiStats, setKpiStats] = useState({ new: 0, stuck: 0, closed: 0, total: 0 });
   const [pieData, setPieData] = useState<{name: string, value: number, color: string}[]>([]);
   const [popularComplaints, setPopularComplaints] = useState<Complaint[]>([]);
@@ -309,6 +372,16 @@ useEffect(() => {
   const handlePieLeave = () => {
     setActiveIndex(-1);
   };
+
+    // --- AUTH LOADING RENDER ---
+  if (authLoading) {
+    return (
+      <Box sx={{ display: 'flex', height: '100vh', justifyContent: 'center', alignItems: 'center', flexDirection: 'column' }}>
+        <CircularProgress sx={{ color: VAR_PURPLE, mb: 2 }} />
+        <Typography sx={{ color: VAR_PURPLE, fontWeight: 'bold' }}>Validating Admin Access...</Typography>
+      </Box>
+    );
+  }
 
 
   return (

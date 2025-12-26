@@ -7,6 +7,7 @@ import {
   FaHistory, FaClipboardList, FaKey, FaArrowLeft 
 } from 'react-icons/fa';
 import { TextField, Button } from '@mui/material';
+import { supabase } from '@/lib/supabaseClient';  // Ensure this path is correct
 
 interface AdminLayoutProps {
   children: ReactNode;
@@ -23,7 +24,6 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   
   // --- Profile Menu State ---
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
-  // Added 'password' mode to menuMode state
   const [menuMode, setMenuMode] = useState<'main' | 'password'>('main');
   const profileMenuRef = useRef<HTMLDivElement>(null);
 
@@ -35,12 +35,28 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     setSidebarOpen(prev => !prev);
   };
 
+  // --- Log Out Logic ---
+  const handleLogout = async () => {
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      
+      // Clear any local state if necessary and redirect to login
+      setIsProfileMenuOpen(false);
+      router.push('/'); 
+      router.refresh(); // Forces a refresh to clear any cached auth states in Next.js
+    } catch (error: any) {
+      console.error('Error logging out:', error.message);
+      alert('Logout failed. Please try again.');
+    }
+  };
+
   // --- Close Profile Menu on Click Outside ---
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (profileMenuRef.current && !profileMenuRef.current.contains(event.target as Node)) {
         setIsProfileMenuOpen(false);
-        setMenuMode('main'); // Reset to main on close
+        setMenuMode('main'); 
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -53,17 +69,13 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   useEffect(() => {
     const handleResize = () => {
       const width = window.innerWidth;
-      if (width < 768) {
-        setIsMobile(true);
-      } else {
-        setIsMobile(false);
-      }
+      setIsMobile(width < 768);
       setIsVerySmallScreen(width < 480);
       
       if (width >= 768) {
-          setSidebarOpen(true); 
-      } else if (width < 768) {
-          setSidebarOpen(false); 
+        setSidebarOpen(true); 
+      } else {
+        setSidebarOpen(false); 
       }
     };
 
@@ -72,20 +84,13 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // --- Styles ---
   const inputSx = {
     '& .MuiOutlinedInput-root': {
       borderRadius: '35px', 
-      '&:hover fieldset': {
-        borderColor: '#B0B0B0', 
-      },
-      '&.Mui-focused fieldset': {
-        borderColor: '#491d74', // Purple Focus
-      },
+      '&:hover fieldset': { borderColor: '#B0B0B0' },
+      '&.Mui-focused fieldset': { borderColor: '#491d74' },
     },
-    '& .MuiInputLabel-root.Mui-focused': {
-      color: '#491d74', 
-    },
+    '& .MuiInputLabel-root.Mui-focused': { color: '#491d74' },
     marginBottom: '20px', 
     backgroundColor: 'white'
   };
@@ -109,27 +114,30 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
       >
         {isMobile && (
           <div style={{ cursor: 'pointer', marginRight: '10px' }} onClick={toggleSidebar}>
-            <FaBars size={20} color="white" style={{color: hoveredIcon === 'sidebar' ? '#ccc' : 'white', }} 
-            onMouseEnter={() => setHoveredIcon('sidebar')}
-            onMouseLeave={() => setHoveredIcon(null)}
-          /> 
+            <FaBars 
+              size={20} 
+              style={{ color: hoveredIcon === 'sidebar' ? '#ccc' : 'white' }} 
+              onMouseEnter={() => setHoveredIcon('sidebar')}
+              onMouseLeave={() => setHoveredIcon(null)}
+            /> 
           </div>
         )}
         <img
           src="/logobw.png"
           alt="Logo"
           className="h-8 w-auto"
-          style={{ cursor: 'pointer'}}
-          onClick={() => {
-            if (isMobile) toggleSidebar();
-          }}
+          style={{ cursor: 'pointer' }}
+          onClick={() => isMobile ? toggleSidebar() : router.push('/adminDashboard')}
         />
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '15px' }}>
           
-          <FaBell size={26} style={{ cursor: 'pointer', color: hoveredIcon === 'bell' ? '#ccc' : 'white', }} 
-          onMouseEnter={() => setHoveredIcon('bell')}
-          onMouseLeave={() => setHoveredIcon(null)}
-          onClick={() => router.push('/adminNotification')} />
+          <FaBell 
+            size={26} 
+            style={{ cursor: 'pointer', color: hoveredIcon === 'bell' ? '#ccc' : 'white' }} 
+            onMouseEnter={() => setHoveredIcon('bell')}
+            onMouseLeave={() => setHoveredIcon(null)}
+            onClick={() => router.push('/adminNotification')} 
+          />
           
           {/* --- PROFILE ICON & POPUP --- */}
           <div style={{ position: 'relative' }} ref={profileMenuRef}>
@@ -144,7 +152,6 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
               }} 
             />
 
-            {/* Popup Menu */}
             {isProfileMenuOpen && (
               <div 
                 style={{
@@ -154,14 +161,12 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                   backgroundColor: 'white',
                   borderRadius: '12px',
                   boxShadow: '0 4px 20px rgba(0,0,0,0.15)',
-                  width: menuMode === 'main' ? '220px' : '300px', // Adjusted width
+                  width: menuMode === 'main' ? '220px' : '300px',
                   padding: '8px',
                   zIndex: 1001,
                   border: '1px solid #eee',
-                  transition: 'width 0.2s ease'
                 }}
               >
-                {/* === MAIN MENU VIEW === */}
                 {menuMode === 'main' && (
                   <>
                      <div style={{ padding: '8px 12px', borderBottom: '1px solid #eee', marginBottom: '5px' }}>
@@ -169,22 +174,12 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                         <p style={{ fontSize: '12px', color: '#666', margin: 0 }}>admin@usm.my</p>
                      </div>
 
-                    {/* Change Password Button - Switches to 'password' mode */}
                     <button
                       onClick={() => setMenuMode('password')} 
                       style={{
-                        width: '100%',
-                        textAlign: 'left',
-                        padding: '10px 12px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '10px',
-                        backgroundColor: 'white',
-                        border: 'none',
-                        borderRadius: '8px',
-                        cursor: 'pointer',
-                        fontSize: '14px',
-                        color: '#333',
+                        width: '100%', textAlign: 'left', padding: '10px 12px', display: 'flex',
+                        alignItems: 'center', gap: '10px', backgroundColor: 'white', border: 'none',
+                        borderRadius: '8px', cursor: 'pointer', fontSize: '14px', color: '#333',
                       }}
                       onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f5f5f5'}
                       onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'white'}
@@ -193,20 +188,11 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                     </button>
 
                     <button
-                      onClick={() => router.push('/')}
+                      onClick={handleLogout} // UPDATED HERE
                       style={{
-                        width: '100%',
-                        textAlign: 'left',
-                        padding: '10px 12px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '10px',
-                        backgroundColor: 'white',
-                        border: 'none',
-                        borderRadius: '8px',
-                        cursor: 'pointer',
-                        fontSize: '14px',
-                        color: '#dc2626', // Red color
+                        width: '100%', textAlign: 'left', padding: '10px 12px', display: 'flex',
+                        alignItems: 'center', gap: '10px', backgroundColor: 'white', border: 'none',
+                        borderRadius: '8px', cursor: 'pointer', fontSize: '14px', color: '#dc2626',
                         marginTop: '4px'
                       }}
                       onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#fee2e2'}
@@ -217,7 +203,6 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                   </>
                 )}
 
-                {/* === CHANGE PASSWORD VIEW === */}
                 {menuMode === 'password' && (
                   <div style={{ padding: '10px 5px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', marginBottom: '15px', paddingBottom: '10px', borderBottom: '1px solid #eee' }}>
@@ -229,49 +214,18 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                       <span style={{ fontWeight: 'bold', fontSize: '14px' }}>Change Password</span>
                     </div>
 
-                    <TextField
-                      label="Current Password"
-                      type="password"
-                      size="small"
-                      fullWidth
-                      sx={inputSx}
-                    />
-
-                    <TextField
-                      label="New Password"
-                      type="password"
-                      size="small"
-                      fullWidth
-                      sx={inputSx}
-                    />
-
-                    <TextField
-                      label="Confirm New Password"
-                      type="password"
-                      size="small"
-                      fullWidth
-                      sx={inputSx}
-                    />
+                    <TextField label="Current Password" type="password" size="small" fullWidth sx={inputSx} />
+                    <TextField label="New Password" type="password" size="small" fullWidth sx={inputSx} />
+                    <TextField label="Confirm New Password" type="password" size="small" fullWidth sx={inputSx} />
 
                     <Button
-                      onClick={() => {
-                        // Handle Password Change Logic Here
-                        setMenuMode('main');
-                      }}
+                      onClick={() => setMenuMode('main')}
                       variant="contained"
                       fullWidth
                       sx={{
-                        backgroundColor: '#491d74',
-                        color: 'white',
-                        borderRadius: '50px',
-                        textTransform: 'none',
-                        fontWeight: 'bold',
-                        marginTop: '5px',
-                        padding: '10px',
-                        boxShadow: 'none',
-                        '&:hover': {
-                          backgroundColor: '#371554' 
-                        }
+                        backgroundColor: '#491d74', color: 'white', borderRadius: '50px',
+                        textTransform: 'none', fontWeight: 'bold', marginTop: '5px',
+                        padding: '10px', boxShadow: 'none', '&:hover': { backgroundColor: '#371554' }
                       }}
                     >
                       Save Changes
@@ -281,80 +235,53 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
               </div>
             )}
           </div>
-          <img
-          src="/usm_logo.png"
-          alt="Logo"
-          className="h-9 w-auto"
-          
-        />
+          <img src="/usm_logo.png" alt="Logo" className="h-9 w-auto" />
         </div>
       </header>
 
-      {/* --- SIDEBAR CONTAINER --- */}
+      {/* --- SIDEBAR & CONTENT --- */}
       <div style={{ minHeight: 'calc(100vh - 65px)', position: 'relative' }}>
-        
-        {/* --- SIDEBAR --- */}
         {(isSidebarOpen || !isMobile) && (
           <div
             style={{
-              position: isVerySmallScreen && isSidebarOpen ? 'fixed' : 'fixed',
+              position: 'fixed',
               top: `65px`, 
               left: 0,
               width: isVerySmallScreen && isSidebarOpen ? '100%' : '250px',
-              height: isVerySmallScreen && isSidebarOpen ? 'calc(100vh - 65px)' : `calc(100vh - 65px)`,
+              height: `calc(100vh - 65px)`,
               backgroundColor: '#fff',
               color: '#000',
               paddingTop: '10px',
-              boxShadow: isVerySmallScreen && isSidebarOpen ? 'none' : '2px 0 5px rgba(0,0,0,0.1)',
+              boxShadow: '2px 0 5px rgba(0,0,0,0.1)',
               overflowY: 'auto',
               zIndex: 1000,
             }}
           >
-            {/* Top menu items */}
-            <div style={{ paddingBottom: '50px' }}> 
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+            <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+              {[
+                { label: 'Dashboard', path: '/adminDashboard', icon: <FaTachometerAlt size={20} /> },
+                { label: 'Complaint Management', path: '/complaintManagement', icon: <FaClipboardList size={20} /> },
+                { label: 'Technician Management', path: '/technicianManagement', icon: <FaHistory size={20} /> }
+              ].map((item) => (
                 <li
-                  style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                    backgroundColor: pathname === '/adminDashboard' ? '#491d74' : hoveredMenuItem === 'Dashboard' ? '#e0e0e0' : 'transparent',   
-                    color: pathname === '/adminDashboard' ? 'white' : 'black',                 
-                    fontWeight: pathname === '/adminDashboard' ? 'bold' : 'normal',
+                  key={item.label}
+                  style={{ 
+                    padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
+                    backgroundColor: pathname === item.path ? '#491d74' : hoveredMenuItem === item.label ? '#e0e0e0' : 'transparent',   
+                    color: pathname === item.path ? 'white' : 'black',                 
+                    fontWeight: pathname === item.path ? 'bold' : 'normal',
                   }}
-                  onMouseEnter={() => setHoveredMenuItem('Dashboard')}
+                  onMouseEnter={() => setHoveredMenuItem(item.label)}
                   onMouseLeave={() => setHoveredMenuItem(null)}
-                  onClick={() => router.push('/adminDashboard')}
+                  onClick={() => router.push(item.path)}
                 >
-                  <FaTachometerAlt size={20} style={{ marginRight: '10px' }} /> Dashboard
+                  <span style={{ marginRight: '10px' }}>{item.icon}</span> {item.label}
                 </li>
-                <li
-                  style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                      backgroundColor: pathname === '/complaintManagement' ? '#491d74' : hoveredMenuItem === 'Complaint Management' ? '#e0e0e0' : 'transparent',   
-                      color: pathname === '/complaintManagement' ? 'white' : 'black',                 
-                      fontWeight: pathname === '/complaintManagement' ? 'bold' : 'normal',
-                   }}
-                   onMouseEnter={() => setHoveredMenuItem('Complaint Management')}
-                   onMouseLeave={() => setHoveredMenuItem(null)}
-                   onClick={() => router.push('/complaintManagement')}
-                >
-                  <FaClipboardList size={20} style={{ marginRight: '10px' }} /> Complaint Management
-                </li>
-                <li
-                  style={{ padding: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center',
-                    backgroundColor: pathname === '/technicianManagement' ? '#491d74' : hoveredMenuItem === 'Technician Management' ? '#e0e0e0' : 'transparent',   
-                    color: pathname === '/technicianManagement' ? 'white' : 'black',                 
-                    fontWeight: pathname === '/technicianManagement' ? 'bold' : 'normal',
-                   }}
-                   onMouseEnter={() => setHoveredMenuItem('Technician Management')}
-                   onMouseLeave={() => setHoveredMenuItem(null)}
-                   onClick={() => router.push('/technicianManagement')}
-                >
-                  <FaHistory size={20} style={{ marginRight: '10px' }} /> Technician Management
-                </li>
-              </ul>
-            </div>
+              ))}
+            </ul>
           </div>
         )}
 
-        {/* --- MAIN CONTENT WRAPPER --- */}
         <div
           style={{
             padding: '20px',

@@ -66,18 +66,23 @@ const DashboardPage: React.FC = () => {
     const [userVotes, setUserVotes] = useState<{ [id: number]: boolean }>({});
     const [hoveredUpvote, setHoveredUpvote] = useState<{ [id: number]: boolean }>({});
 
-    // --- 1. SESSION CHECK ---
-    useEffect(() => {
-        const checkUser = async () => {
-            const { data: { session } } = await supabase.auth.getSession();
-            if (!session) {
-                router.push("/"); 
+    // --- 1. SESSION CHECK (In Student Dashboard) ---
+useEffect(() => {
+    const checkUser = async () => {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) {
+            router.push("/"); 
+        } else {
+            const role = session.user.user_metadata?.role || session.user.app_metadata?.role;
+            if (role === 'admin') {
+                router.push("/adminDashboard"); 
             } else {
                 setAuthLoading(false);
             }
-        };
-        checkUser();
-    }, [router]);
+        }
+    };
+    checkUser();
+}, [router]);
 
     // --- 2. FETCH COMPLAINTS ---
     useEffect(() => {

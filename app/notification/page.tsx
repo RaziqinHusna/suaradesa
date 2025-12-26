@@ -1,17 +1,17 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
-import { FaCircle, FaBell } from 'react-icons/fa'; // Used for empty state/unread dot
+import React, { useEffect, useState, useCallback } from 'react';
+import { useRouter } from 'next/navigation'; // Import useRouter
+import { FaCircle, FaBell } from 'react-icons/fa'; 
 import { 
   Box, Button, List, ListItemButton, ListItemIcon, ListItemText, 
-  Typography, ToggleButton, ToggleButtonGroup, Divider
+  Typography, ToggleButton, ToggleButtonGroup, Divider, CircularProgress
 } from '@mui/material';
 import { grey } from '@mui/material/colors';
 import moment from 'moment';
 import StudentLayout from '../../components/studentLayout'; 
 import { supabase } from '../../lib/supabaseClient'; 
 
-// Notification Interface and Sample Data here ---
 interface Notification {
   id: number;
   created_at: string;
@@ -21,31 +21,67 @@ interface Notification {
   complaint_id: number | null;
 }
 
-const sampleNotifications: Notification[] = [
-  { id: 1, created_at: moment().subtract(5, 'minutes').toISOString(), user_id: 's', message: "Your complaint 'Broken chair in library' has been updated to 'In Progress'.", is_read: false, complaint_id: 101 },
-  { id: 2, created_at: moment().subtract(1, 'hour').toISOString(), user_id: 's', message: "Your complaint 'Leaking faucet in Block A' has been assigned a technician.", is_read: false, complaint_id: 102 },
-  { id: 3, created_at: moment().subtract(1, 'day').toISOString(), user_id: 's', message: "Your complaint 'Pest issue in Room 201' has been 'Closed'.", is_read: true, complaint_id: 103 },
-  { id: 4, created_at: moment().subtract(2, 'days').toISOString(), user_id: 's', message: "Welcome to the new complaint system!", is_read: true, complaint_id: null },
-];
-// --- END OF REQUIRED INTERFACE/DATA ---
-
-
 const NotificationPage: React.FC = () => {
-  // Data states
+  const router = useRouter();
+  
+  // Auth and Data states
   const [allNotifications, setAllNotifications] = useState<Notification[]>([]);
   const [filteredNotifications, setFilteredNotifications] = useState<Notification[]>([]);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [loading, setLoading] = useState(true);
+  const [authLoading, setAuthLoading] = useState(true); // Tracking session check
 
-  // --- Fetch Notifications Effect (Using Sample Data) ---
+  // --- 1. Session Check (Gatekeeper) ---
   useEffect(() => {
-    async function fetchNotifications() {
-      setLoading(true);
-      setAllNotifications(sampleNotifications); // Use sample data for frontend development
-      setLoading(false); 
+    const checkUserSession = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+
+        if (!session) {
+          // No session found, boot back to login/landing
+          router.replace('/');
+          return;
+        }
+
+        // Session exists, allow data fetching
+        setAuthLoading(false);
+      } catch (error) {
+        console.error("Auth check error:", error);
+        router.replace('/');
+      }
+    };
+
+    checkUserSession();
+  }, [router]);
+
+  // --- 2. Fetch Notifications (Modified to fetch real user data) ---
+  const fetchNotifications = useCallback(async () => {
+    setLoading(true);
+    
+    // Get the current user's ID
+    const { data: { user } } = await supabase.auth.getUser();
+    
+    if (user) {
+      const { data, error } = await supabase
+        .from('notifications') // Ensure your table name is correct
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
+
+      if (!error && data) {
+        setAllNotifications(data as Notification[]);
+      } else {
+        console.error("Error fetching notifications:", error);
+      }
     }
-    fetchNotifications();
-  }, []); 
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    if (!authLoading) {
+      fetchNotifications();
+    }
+  }, [authLoading, fetchNotifications]);
 
   // --- Filtering Effect ---
   useEffect(() => {
@@ -61,141 +97,113 @@ const NotificationPage: React.FC = () => {
     if (newFilter !== null) setFilter(newFilter);
   };
 
-  const handleNotificationClick = (notif: Notification) => {
-    // Logic to mark as read and navigate (placeholder)
-    if (notif.complaint_id) console.log('Navigate to complaint:', notif.complaint_id);
+  const handleNotificationClick = async (notif: Notification) => {
+    if (!notif.is_read) {
+      // Mark as read in DB
+      const { error } = await supabase
+        .from('notifications')
+        .update({ is_read: true })
+        .eq('id', notif.id);
+
+      if (!error) {
+        setAllNotifications(prev => prev.map(n => n.id === notif.id ? { ...n, is_read: true } : n));
+      }
+    }
+    
+    if (notif.complaint_id) {
+      router.push(`/track?id=${notif.complaint_id}`); // Redirect user to the specific complaint
+    }
   };
   
   const handleMarkAllAsRead = async () => {
-    // Optimistic update for visual feedback
-    const updated = allNotifications.map(n => ({ ...n, is_read: true }));
-    setAllNotifications(updated);
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    const { error } = await supabase
+      .from('notifications')
+      .update({ is_read: true })
+      .eq('user_id', user.id)
+      .eq('is_read', false);
+
+    if (!error) {
+      setAllNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
+    }
   };
-  
-  // --- RENDER ---
+
+  // --- RENDER LOGIC ---
+
+  // Show a blank screen or spinner while verifying session
+  if (authLoading) {
+    return (
+      <Box sx={{ height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+        <CircularProgress sx={{ color: '#491d74' }} />
+      </Box>
+    );
+  }
+
   return (
     <StudentLayout>
-      <Box
-        sx={{
-          display: 'flex', 
-          flexDirection: 'column', 
-          height: '100%', 
-          width: '100%',
-          maxWidth: '100%',
-          mt: 0.65, // Spacing consistency with TrackPage
-        }}
-      >
+      <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%', mt: 0.65 }}>
         {/* Title Header */}
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-          {/* Title styling consistent with other pages */}
           <h1 className="text-left text-xl font-bold">Notifications</h1> 
           <Button 
             variant="text" 
             size="small"
             onClick={handleMarkAllAsRead}
             disabled={allNotifications.filter(n => !n.is_read).length === 0}
-            sx={{ 
-                color: '#491d74', 
-                textTransform: 'none' // Ensures text is not all caps
-            }}
+            sx={{ color: '#491d74', textTransform: 'none' }}
           >
             Mark all as read
           </Button>
         </Box>
 
-        {/* Filter Toggles (Pill Style) */}
+        {/* Filter Toggles */}
         <ToggleButtonGroup
           value={filter}
           exclusive
           onChange={handleFilterChange}
-          aria-label="notification filter"
           size="small"
           sx={{ 
-            mt: 0.5,
-            mb: 2, 
-            alignSelf: 'flex-start',
-            borderRadius: '50px', 
-            boxShadow: 1, 
+            mt: 0.5, mb: 2, alignSelf: 'flex-start', borderRadius: '50px', boxShadow: 1, 
             '& .MuiToggleButtonGroup-grouped': {
               '&:first-of-type': { borderTopLeftRadius: '50px', borderBottomLeftRadius: '50px' },
               '&:last-of-type': { borderTopRightRadius: '50px', borderBottomRightRadius: '50px' },
             }
-           }} 
+          }} 
         >
-          <ToggleButton 
-            value="all" 
-            aria-label="all"
-            sx={{
-              width: '100px', 
-              height: '40px', 
-              typography: 'body1', 
-              textTransform: 'none', 
-              '&.Mui-selected, &.Mui-selected:hover': { 
-                backgroundColor: 'var(--color-secondary-yellow)', // Light yellow BG
-                color: 'var(--color-black)', // Black text
-              } 
-            }}
-          >
+          <ToggleButton value="all" sx={{ width: '100px', height: '40px', textTransform: 'none', '&.Mui-selected': { backgroundColor: 'var(--color-secondary-yellow)', color: 'black' } }}>
             All
           </ToggleButton>
-          <ToggleButton 
-            value="unread" 
-            aria-label="unread"
-            sx={{
-              width: '100px', 
-              height: '40px', 
-              typography: 'body1', 
-              textTransform: 'none', 
-              '&.Mui-selected, &.Mui-selected:hover': { 
-                backgroundColor: 'var(--color-secondary-yellow)', // Light yellow BG
-                color: 'var(--color-black)', // Black text
-              } 
-            }}
-          >
+          <ToggleButton value="unread" sx={{ width: '100px', height: '40px', textTransform: 'none', '&.Mui-selected': { backgroundColor: 'var(--color-secondary-yellow)', color: 'black' } }}>
             Unread
           </ToggleButton>
         </ToggleButtonGroup>
 
-        {/* Notification List Container (Scrollable Area) */}
-        <Box sx={{ 
-          flex: 1, 
-          width: '100%', 
-          minHeight: '300px', 
-          overflowY: 'auto', 
-          backgroundColor: 'var(--color-white)', 
-          borderTop: `1px solid ${grey[300]}`,
-        }}>
-
-          {loading && <Typography sx={{ p: 2 }}>Loading...</Typography>}
-          
-          {/* Empty State */}
-          {!loading && filteredNotifications.length === 0 && (
+        {/* Notification List Container */}
+        <Box sx={{ flex: 1, width: '100%', overflowY: 'auto', bgcolor: 'white', borderTop: `1px solid ${grey[300]}` }}>
+          {loading ? (
+             <Box sx={{ p: 4, textAlign: 'center' }}><CircularProgress size={24} /></Box>
+          ) : filteredNotifications.length === 0 ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mt: 8, opacity: 0.6 }}>
               <FaBell size={48} color={grey[400]} style={{ marginBottom: '16px' }} />
               <Typography sx={{ color: grey[600] }}>
                 {filter === 'unread' ? "You're all caught up!" : "No notifications yet."}
               </Typography>
             </Box>
-          )}
-
-          {/* List of Notifications */}
-          {!loading && filteredNotifications.length > 0 && (
+          ) : (
             <List disablePadding>
               {filteredNotifications.map((notif, index) => (
                 <React.Fragment key={notif.id}>
                   <ListItemButton 
                     onClick={() => handleNotificationClick(notif)}
-                    sx={{ 
-                      backgroundColor: 'transparent', // Light background for unread
-                      pt: 1.5,
-                      pb: 1.5
-                    }}
+                    sx={{ py: 1.5, bgcolor: notif.is_read ? 'transparent' : 'rgba(73, 29, 116, 0.03)' }}
                   >
                     <ListItemIcon sx={{ minWidth: '32px' }}>
-                      {!notif.is_read && <FaCircle size={8} color="#491d74" />} {/* Unread dot */}
+                      {!notif.is_read && <FaCircle size={8} color="#491d74" />}
                     </ListItemIcon>
                     <ListItemText
-                      primary={<Typography variant="body1" sx={{ fontWeight: !notif.is_read ? 'normal' : 'normal' }}>{notif.message}</Typography>}
+                      primary={<Typography variant="body1" sx={{ fontWeight: !notif.is_read ? '600' : 'normal' }}>{notif.message}</Typography>}
                       secondary={moment(notif.created_at).fromNow()}
                     />
                   </ListItemButton>

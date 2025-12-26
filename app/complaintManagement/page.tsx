@@ -116,6 +116,8 @@ const dialogStatusOptions = statusOptions.filter(opt => opt.value !== 'all');
 
 const ComplaintManagementPage: React.FC = () => {
   const router = useRouter(); 
+  const [authLoading, setAuthLoading] = useState(true);
+
   const searchParams = useSearchParams();
   
   // --- STATE FOR RESPONSIVENESS ---
@@ -155,6 +157,38 @@ const ComplaintManagementPage: React.FC = () => {
   const [stuckReason, setStuckReason] = useState<string>('');
   const [isUpdating, setIsUpdating] = useState(false); 
 
+  // --- 1. SECURITY: SESSION & ROLE CHECK ---
+    useEffect(() => {
+    const checkAdminAccess = async () => {
+      // 1. Get the current session
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+  
+      if (sessionError || !session) {
+        router.push('/'); // No session -> Redirect to login/landing
+        return;
+      }
+  
+      // 2. Check the role directly from user metadata
+      // Supabase stores custom data in user_metadata or app_metadata
+      const userRole = session.user.user_metadata?.role || session.user.app_metadata?.role;
+  
+      console.log("Current User Email:", session.user.email);
+      console.log("Detected Role:", userRole);
+  
+      if (userRole !== 'admin') {
+        // Logged in but not an admin -> Redirect to user dashboard
+        router.push('/dashboard'); 
+        return;
+      }
+  
+      // 3. If we reached here, the user is an admin
+      setAuthLoading(false); 
+    };
+  
+    checkAdminAccess();
+  }, [router]);
+
+   
   // --- Fetch Complaints ---
   const fetchComplaints = useCallback(async () => {
     setLoading(true);
@@ -169,6 +203,18 @@ const ComplaintManagementPage: React.FC = () => {
     }
     setLoading(false);
   }, []);
+
+  useEffect(() => {
+      if (!authLoading) {
+        fetchComplaints();
+        const handleResize = () => {
+          setIsMobile(window.innerWidth < 768);
+        };
+        handleResize();
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+      }
+    }, [authLoading, fetchComplaints]);
 
   // --- Fetch Technicians ---
   const fetchTechnicians = useCallback(async () => {
@@ -605,6 +651,17 @@ const ComplaintManagementPage: React.FC = () => {
   } else {
     columns = desktopColumns;
   }
+
+   // --- AUTH LOADING RENDER ---
+      if (authLoading) {
+        return (
+          <Box sx={{ display: 'flex', height: '100vh', justifyContent: 'center', alignItems: 'center', flexDirection: 'column' }}>
+            <CircularProgress sx={{ color: VAR_PURPLE, mb: 2 }} />
+            <Typography sx={{ color: VAR_PURPLE, fontWeight: 'bold' }}>Validating Admin Access...</Typography>
+          </Box>
+        );
+      }
+
 
   return (
     <AdminLayout>

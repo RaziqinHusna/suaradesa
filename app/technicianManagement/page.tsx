@@ -19,6 +19,7 @@ import {
   Checkbox,
   TextField, 
   MenuItem,
+  CircularProgress,
   InputAdornment,
 } from '@mui/material'; 
 import { grey } from '@mui/material/colors'; 
@@ -61,12 +62,44 @@ const availabilityOptions = [
 const TechnicianManagementPage: React.FC = () => {
   // MAKE SURE TO COPY THIS
   const router = useRouter(); 
+  const [authLoading, setAuthLoading] = useState(true);
+
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const headerHeight = 60; 
   const [isVerySmallScreen, setIsVerySmallScreen] = useState(false);
   const [hoveredIcon, setHoveredIcon] = React.useState<string | null>(null);
 
+  // --- 1. SECURITY: SESSION & ROLE CHECK ---
+    useEffect(() => {
+    const checkAdminAccess = async () => {
+      // 1. Get the current session
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+  
+      if (sessionError || !session) {
+        router.push('/'); // No session -> Redirect to login/landing
+        return;
+      }
+  
+      // 2. Check the role directly from user metadata
+      // Supabase stores custom data in user_metadata or app_metadata
+      const userRole = session.user.user_metadata?.role || session.user.app_metadata?.role;
+  
+      console.log("Current User Email:", session.user.email);
+      console.log("Detected Role:", userRole);
+  
+      if (userRole !== 'admin') {
+        // Logged in but not an admin -> Redirect to user dashboard
+        router.push('/dashboard'); 
+        return;
+      }
+  
+      // 3. If we reached here, the user is an admin
+      setAuthLoading(false); 
+    };
+  
+    checkAdminAccess();
+  }, [router]);
 
   // COPY THISS
   // Toggle sidebar on small screens
@@ -697,6 +730,16 @@ const handleConfirmChange = async () => {
     },
     '&:hover': { backgroundColor: '#f5f5f5' }
   };
+
+  // --- AUTH LOADING RENDER ---
+    if (authLoading) {
+      return (
+        <Box sx={{ display: 'flex', height: '100vh', justifyContent: 'center', alignItems: 'center', flexDirection: 'column' }}>
+          <CircularProgress sx={{ color: "#491d74", mb: 2 }} />
+          <Typography sx={{ color: "#491d74", fontWeight: 'bold' }}>Validating Admin Access...</Typography>
+        </Box>
+      );
+    }
 
   return (
     <AdminLayout>     

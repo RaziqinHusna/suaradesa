@@ -74,7 +74,7 @@ export default function ResetPasswordPage() {
       <div className="flex flex-col min-h-screen items-center justify-center bg-[#f3eef8] px-4">
         <div className="bg-white rounded-2xl shadow-md w-[500px] max-w-lg">
           <div className="bg-[#491d74] text-white flex items-center justify-center py-4 rounded-t-2xl">
-            <h1 className="text-lg font-semibold">Set New Password</h1>
+            <h1 className="text-[16px] font-semibold">Set New Password</h1>
           </div>
 
           <form onSubmit={handleUpdatePassword} className="p-6 flex flex-col gap-4">

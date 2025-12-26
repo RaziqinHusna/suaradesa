@@ -33,26 +33,21 @@ const NotificationPage: React.FC = () => {
 
   // --- 1. Session Check (Gatekeeper) ---
   useEffect(() => {
-    const checkUserSession = async () => {
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-
-        if (!session) {
-          // No session found, boot back to login/landing
-          router.replace('/');
-          return;
-        }
-
-        // Session exists, allow data fetching
-        setAuthLoading(false);
-      } catch (error) {
-        console.error("Auth check error:", error);
-        router.replace('/');
-      }
-    };
-
-    checkUserSession();
-  }, [router]);
+          const checkUser = async () => {
+              const { data: { session } } = await supabase.auth.getSession();
+              if (!session) {
+                  router.push("/"); 
+              } else {
+                  const role = session.user.user_metadata?.role || session.user.app_metadata?.role;
+                  if (role === 'admin') {
+                      router.push("/adminDashboard"); 
+                  } else {
+                      setAuthLoading(false);
+                  }
+              }
+          };
+          checkUser();
+      }, [router]);
 
   // --- 2. Fetch Notifications (Modified to fetch real user data) ---
   const fetchNotifications = useCallback(async () => {
@@ -130,16 +125,16 @@ const NotificationPage: React.FC = () => {
     }
   };
 
-  // --- RENDER LOGIC ---
 
-  // Show a blank screen or spinner while verifying session
-  if (authLoading) {
-    return (
-      <Box sx={{ height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-        <CircularProgress sx={{ color: '#491d74' }} />
-      </Box>
-    );
-  }
+  // --- LOGIC: PREVENT PAGE FLASH ---
+    if (authLoading) {
+        return (
+            <div style={{ display: 'flex', height: '100vh', width: '100vw', justifyContent: 'center', alignItems: 'center', backgroundColor: '#fff' }}>
+                <p style={{ color: '#491d74', fontWeight: 'bold' }}>Verifying Session...</p>
+            </div>
+        );
+    }
+
 
   return (
     <StudentLayout>

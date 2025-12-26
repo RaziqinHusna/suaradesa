@@ -235,16 +235,21 @@ const CreatePage: React.FC = () => {
 
     // --- LOGIC: SESSION CHECK ---
     useEffect(() => {
-        const checkSession = async () => {
-            const { data: { session } } = await supabase.auth.getSession();
-            if (!session) {
-                router.push('/'); // Redirect to login page if no session
-            } else {
-                setAuthLoading(false); // Session exists, stop loading
-            }
-        };
-        checkSession();
-    }, [router]);
+            const checkUser = async () => {
+                const { data: { session } } = await supabase.auth.getSession();
+                if (!session) {
+                    router.push("/"); 
+                } else {
+                    const role = session.user.user_metadata?.role || session.user.app_metadata?.role;
+                    if (role === 'admin') {
+                        router.push("/adminDashboard"); 
+                    } else {
+                        setAuthLoading(false);
+                    }
+                }
+            };
+            checkUser();
+        }, [router]);
 
     const validateTitle = () => {
         if (!title.trim()) { setTitleError("❌ Title cannot be blank."); return false; }

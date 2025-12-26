@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useRouter } from 'next/navigation';
@@ -174,145 +175,176 @@ const DashboardPage: React.FC = () => {
         '& .MuiInputLabel-root.Mui-focused': { color: '#491d74 !important' }
     };
 
-    if (authLoading) return <div className="flex h-screen items-center justify-center">Verifying session...</div>;
-
+  // 1. AUTHENTICATION GUARD
+  if (authLoading) {
     return (
-        <StudentLayout>
-            <h1 className="text-2xl font-bold mb-4">Dashboard</h1>
-
-            {/* Search and Filters */}
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mb: 4 }}>
-                <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-                    <TextField
-                        variant="outlined"
-                        size="small"
-                        placeholder="Search complaints..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        InputProps={{
-                            startAdornment: (<InputAdornment position="start"><FaSearch /></InputAdornment>),
-                        }}
-                        sx={{ flexGrow: 1, ...purpleInputSx }}
-                    />
-                    {!isMobile ? (
-                        <>
-                            <TextField
-                                select size="small" label="Category"
-                                value={filterCategory}
-                                onChange={(e) => setFilterCategory(e.target.value)}
-                                sx={{ minWidth: 150, ...purpleInputSx }}
-                            >
-                                {categories.map(opt => <MenuItem key={opt.value} value={opt.value}>{opt.label}</MenuItem>)}
-                            </TextField>
-                            <Button 
-                                variant="contained" 
-                                onClick={() => {setSearchTerm(''); setFilterCategory('All'); setSortOrder('All');}}
-                                sx={{ borderRadius: '50px', bgcolor: '#491d74', textTransform: 'none', px: 3 }}
-                            >
-                                Reset
-                            </Button>
-                        </>
-                    ) : (
-                        <IconButton onClick={() => setIsFilterDialogOpen(true)} sx={{ border: '1px solid #ccc' }}>
-                            <FaFilter size={18} />
-                        </IconButton>
-                    )}
-                </Box>
-            </Box>
-
-            {/* Complaints List */}
-            {sortedComplaints.length === 0 ? (
-                <p className="text-gray-500">No complaints found matching your criteria.</p>
-            ) : (
-                sortedComplaints.map((complaint) => (
-                    <div key={complaint.complaint_id} style={{ border: '1px solid #ccc', borderRadius: '12px', padding: '20px', marginBottom: '20px', background: 'white' }}>
-                        <h2 className="text-xl font-semibold">{complaint.complaint_title}</h2>
-                        <div style={{ display: 'flex', gap: '15px', color: 'gray', margin: '10px 0', fontSize: '14px' }}>
-                            <span className="flex items-center gap-1"><FaTags /> {complaint.complaint_category}</span>
-                            <span className="flex items-center gap-1"><FaMapMarkerAlt /> {complaint.complaint_location}</span>
-                        </div>
-                        <p className="my-3 text-gray-700">{complaint.complaint_desc}</p>
-                        
-                        {/* THE IMAGE FEATURE */}
-                        {complaint.complaint_media_url && (
-                            <div style={{ 
-                                marginTop: '15px', 
-                                marginBottom: '15px', 
-                                borderRadius: '10px', 
-                                backgroundColor: '#f9f9f9', 
-                                display: 'flex', 
-                                justifyContent: 'center',
-                                border: '1px solid #eee',
-                                overflow: 'hidden'
-                            }}>
-                                <img 
-                                    src={complaint.complaint_media_url} 
-                                    alt="Complaint Media" 
-                                    style={{ maxWidth: '100%', maxHeight: '400px', objectFit: 'contain' }} 
-                                />
-                            </div>
-                        )}
-                        
-                        <div className="flex justify-between items-center mt-4">
-                            <div className="flex items-center gap-3">
-                                <button
-                                    onMouseEnter={() => setHoveredUpvote(prev => ({ ...prev, [complaint.id]: true }))}
-                                    onMouseLeave={() => setHoveredUpvote(prev => ({ ...prev, [complaint.id]: false }))}
-                                    onClick={() => handleUpvote(complaint.id, complaint.complaint_upvote)}
-                                    style={{
-                                        display: 'flex', alignItems: 'center', gap: '8px',
-                                        backgroundColor: userVotes[complaint.id] ? '#fef08a' : '#f3f4f6',
-                                        padding: '8px 16px', borderRadius: '50px', border: '1px solid #ddd', cursor: 'pointer',
-                                        transition: 'all 0.2s'
-                                    }}
-                                >
-                                    <FaArrowUp color={userVotes[complaint.id] ? 'black' : 'gray'} />
-                                    <span className="font-bold">{complaint.complaint_upvote}</span>
-                                </button>
-                                {userVotes[complaint.id] && (
-                                    <span className="text-xs text-green-600 font-semibold italic">Upvoted!</span>
-                                )}
-                            </div>
-                            <span className="text-sm text-gray-400">{getTimeAgoString(complaint.created_at)}</span>
-                        </div>
-                    </div>
-                ))
-            )}
-
-            {/* Mobile Filter Dialog */}
-            <Dialog open={isFilterDialogOpen} onClose={() => setIsFilterDialogOpen(false)} fullWidth>
-                <DialogTitle>Filter & Sort</DialogTitle>
-                <DialogContent>
-                    <Stack spacing={3} sx={{ mt: 1 }}>
-                        <TextField
-                            select label="Category"
-                            value={tempFilterCategory}
-                            onChange={(e) => setTempFilterCategory(e.target.value)}
-                            fullWidth sx={purpleInputSx}
-                        >
-                            {categories.map(opt => <MenuItem key={opt.value} value={opt.value}>{opt.label}</MenuItem>)}
-                        </TextField>
-                        <TextField
-                            select label="Sort By"
-                            value={tempSortOrder}
-                            onChange={(e) => setTempSortOrder(e.target.value)}
-                            fullWidth sx={purpleInputSx}
-                        >
-                            {sortOptions.map(opt => <MenuItem key={opt.value} value={opt.value}>{opt.label}</MenuItem>)}
-                        </TextField>
-                    </Stack>
-                </DialogContent>
-                <DialogActions>
-                    <Button onClick={() => setIsFilterDialogOpen(false)}>Cancel</Button>
-                    <Button variant="contained" onClick={() => {
-                        setFilterCategory(tempFilterCategory);
-                        setSortOrder(tempSortOrder);
-                        setIsFilterDialogOpen(false);
-                    }} sx={{ bgcolor: '#491d74' }}>Apply</Button>
-                </DialogActions>
-            </Dialog>
-        </StudentLayout>
+      <div className="flex h-screen items-center justify-center">
+        Verifying session...
+      </div>
     );
+  }
+
+  // 2. MAIN UI RETURN
+  return (
+    <StudentLayout>
+      <h1 className="text-2xl font-bold mb-4">Dashboard</h1>
+
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mb: 4, mt: 2.75 }}>
+        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+          <TextField
+            variant="outlined"
+            size="small"
+            placeholder="Search by keywords..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <FaSearch size={20} color="grey" />
+                </InputAdornment>
+              ),
+            }}
+            sx={{ flexGrow: 1, minWidth: "200px", ...purpleInputSx }}
+          />
+
+          {!isMobile ? (
+            <>
+              <TextField
+                select
+                size="small"
+                label="Category"
+                value={filterCategory}
+                onChange={(e) => setFilterCategory(e.target.value)}
+                sx={{ minWidth: 150, ...purpleInputSx }}
+              >
+                {categories.map((opt) => (
+                  <MenuItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </MenuItem>
+                ))}
+              </TextField>
+
+              <TextField
+                select
+                size="small"
+                label="Sort By"
+                value={sortOrder}
+                onChange={(e) => setSortOrder(e.target.value)}
+                sx={{ minWidth: 150, ...purpleInputSx }}
+              >
+                {sortOptions.map((option) => (
+                  <MenuItem key={option.value} value={option.value}>
+                    {option.label}
+                  </MenuItem>
+                ))}
+              </TextField>
+
+              <Button
+                variant="contained"
+                onClick={() => {
+                  setSearchTerm("");
+                  setFilterCategory("All");
+                  setSortOrder("All");
+                }}
+                startIcon={<FaUndo size={18} />}
+                sx={{
+                  borderRadius: "50px",
+                  bgcolor: "#491d74",
+                  textTransform: "none",
+                  px: 3,
+                  height: "40px",
+                  "&:hover": { bgcolor: "#371554" },
+                }}
+              >
+                Reset
+              </Button>
+            </>
+          ) : (
+            <IconButton
+              onClick={() => setIsFilterDialogOpen(true)}
+              sx={{ border: "1px solid #ccc" }}
+            >
+              <FaFilter size={18} />
+            </IconButton>
+          )}
+        </Box>
+      </Box>
+
+      {sortedComplaints.length === 0 ? (
+        <p className="text-gray-500">No complaints found matching your criteria.</p>
+      ) : (
+        sortedComplaints.map((complaint) => (
+          <div
+            key={complaint.id}
+            style={{
+              border: "1px solid #ccc",
+              borderRadius: "12px",
+              padding: "20px",
+              marginBottom: "20px",
+              background: "white",
+            }}
+          >
+            <h2 className="text-xl font-semibold">{complaint.complaint_title}</h2>
+            <div style={{ display: "flex", gap: "15px", color: "gray", margin: "10px 0", fontSize: "14px" }}>
+              <span className="flex items-center gap-1"><FaTags /> {complaint.complaint_category}</span>
+              <span className="flex items-center gap-1"><FaMapMarkerAlt /> {complaint.complaint_location}</span>
+            </div>
+            <p className="my-3 text-gray-700">{complaint.complaint_desc}</p>
+            {complaint.complaint_media_url && (
+              <div style={{ marginTop: "15px", marginBottom: "15px", borderRadius: "10px", backgroundColor: "#f9f9f9", display: "flex", justifyContent: "center", border: "1px solid #eee", overflow: "hidden" }}>
+                <img src={complaint.complaint_media_url} alt="Media" style={{ maxWidth: "100%", maxHeight: "400px", objectFit: "contain" }} />
+              </div>
+            )}
+            <div className="flex justify-between items-center mt-4">
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => handleUpvote(complaint.id, complaint.complaint_upvote)}
+                  style={{
+                    display: "flex", alignItems: "center", gap: "8px",
+                    backgroundColor: userVotes[complaint.id] ? "#fef08a" : "#f3f4f6",
+                    padding: "8px 16px", borderRadius: "50px", border: "1px solid #ddd", cursor: "pointer", transition: "all 0.2s",
+                  }}
+                >
+                  <FaArrowUp color={userVotes[complaint.id] ? "black" : "gray"} />
+                  <span className="font-bold">{complaint.complaint_upvote}</span>
+                </button>
+              </div>
+              <span className="text-sm text-gray-400">{getTimeAgoString(complaint.created_at)}</span>
+            </div>
+          </div>
+        ))
+      )}
+
+      {/* MOBILE FILTER DIALOG */}
+      <Dialog open={isFilterDialogOpen} onClose={() => setIsFilterDialogOpen(false)} fullWidth>
+        <DialogTitle>Filter & Sort</DialogTitle>
+        <DialogContent>
+          <Stack spacing={3} sx={{ mt: 1 }}>
+            <TextField
+              select label="Category" value={tempFilterCategory}
+              onChange={(e) => setTempFilterCategory(e.target.value)} fullWidth sx={purpleInputSx}
+            >
+              {categories.map((opt) => ( <MenuItem key={opt.value} value={opt.value}>{opt.label}</MenuItem> ))}
+            </TextField>
+            <TextField
+              select label="Sort By" value={tempSortOrder}
+              onChange={(e) => setTempSortOrder(e.target.value)} fullWidth sx={purpleInputSx}
+            >
+              {sortOptions.map((opt) => ( <MenuItem key={opt.value} value={opt.value}>{opt.label}</MenuItem> ))}
+            </TextField>
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setIsFilterDialogOpen(false)}>Cancel</Button>
+          <Button variant="contained" onClick={() => {
+              setFilterCategory(tempFilterCategory);
+              setSortOrder(tempSortOrder);
+              setIsFilterDialogOpen(false);
+            }} sx={{ bgcolor: "#491d74" }}>Apply</Button>
+        </DialogActions>
+      </Dialog>
+    </StudentLayout>
+  );
 };
 
 export default DashboardPage;

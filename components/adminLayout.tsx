@@ -174,7 +174,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                         <p style={{ fontSize: '12px', color: '#666', margin: 0 }}>admin@usm.my</p>
                      </div>
 
-                    <button
+                    {/* <button
                       onClick={() => setMenuMode('password')} 
                       style={{
                         width: '100%', textAlign: 'left', padding: '10px 12px', display: 'flex',
@@ -185,7 +185,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                       onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'white'}
                     >
                       <FaKey size={14} /> Change Password
-                    </button>
+                    </button> */}
 
                     <button
                       onClick={handleLogout} // UPDATED HERE

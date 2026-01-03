@@ -45,7 +45,7 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
   const [hoveredMenuItem, setHoveredMenuItem] = useState<string | null>(null);
 
   // --- Session Timer + Logout Warning ---
-  const [secondsLeft, setSecondsLeft] = useState(180);
+  const [secondsLeft, setSecondsLeft] = useState(600);
   const [showTimeoutModal, setShowTimeoutModal] = useState(false);
 
   // --- 1. FETCH USER ON LOAD ---
@@ -107,7 +107,7 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
       // Only auto-reset if the modal isn't showing
       // If modal is showing, user MUST click the button
       if (!showTimeoutModal) {
-        setSecondsLeft(180); 
+        setSecondsLeft(600); 
       }
     };
 

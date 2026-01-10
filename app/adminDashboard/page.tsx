@@ -1,59 +1,44 @@
 "use client";
 
-import { useRouter, usePathname } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { 
-  FaBars, FaUserCircle, FaBell, FaSignOutAlt, FaTachometerAlt, FaHistory, FaClipboardList, FaCogs, 
-  FaExclamationCircle, FaCheckCircle, FaWrench, FaArrowRight, FaArrowUp, 
-  FaTags, FaMapMarkerAlt 
+  FaClipboardList, FaExclamationCircle, FaCheckCircle, FaWrench, FaArrowUp, FaTags, FaMapMarkerAlt 
 } from 'react-icons/fa';
 import { 
   Box, 
-  Grid, // Grid v2
+  Grid, 
   Card, 
   CardContent, 
   Stack,
-  Chip,
   Paper,
   TextField,
   MenuItem,
-  Select, 
-  SelectChangeEvent,
   Typography,
   CircularProgress
 } from '@mui/material'; 
 import { styled } from '@mui/material/styles';
 import { grey } from '@mui/material/colors';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend, Sector } from 'recharts';
+import { Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend, Sector } from 'recharts';
 import { supabase } from '../../lib/supabaseClient';
 import AdminLayout from '@/components/adminLayout';
 
-const Item = styled(Paper)(({ theme }) => ({
-  backgroundColor: '#fff',
-  padding: theme.spacing(0),
-  boxShadow: 'none', 
-  textAlign: 'left',
-}));
-
-// --- CSS COLOR VARIABLES ---
 const VAR_PURPLE = 'var(--color-primary-purple)';
 const VAR_YELLOW = 'var(--color-secondary-yellow)';
-const VAR_LIGHT_YELLOW = 'var(--color-light-yellow)';
 const VAR_WHITE = 'var(--color-white)';
 const VAR_BLACK = 'var(--color-black)';
 
-// --- INTERFACES ---
 interface Complaint {
   complaint_id: number;
   created_at: string; 
   complaint_status: string; 
   complaint_category: string; 
-  complaint_title?: string; 
-  complaint_desc?: string;
-  complaint_location?: string;
-  complaint_media_url?: string;
-  complaint_is_private: boolean; 
-  complaint_upvote: number;      
+  complaint_title: string; 
+  complaint_desc: string | null;
+  complaint_location: string | null;
+  complaint_media_url: string | null;
+  complaint_is_private: boolean | null; 
+  vote_count: number;      
 }
 const purpleInputSx = {
     '& .MuiOutlinedInput-root': {
@@ -67,7 +52,6 @@ const purpleInputSx = {
     }
   };
 
-// --- CATEGORY COLORS ---
 const CATEGORY_COLORS: { [key: string]: string } = {
     'Plumbing': '#491D74',   
     'Electrical': '#FBDD50', 
@@ -82,7 +66,6 @@ const CATEGORY_COLORS: { [key: string]: string } = {
     'Other': '#9E9E9E'       
 };
 
-// --- TIME PERIOD OPTIONS ---
 const timePeriodOptions = [
     { value: '24hours', label: 'Recent 24 hours' },
     { value: 'thisWeek', label: 'This Week' },
@@ -91,7 +74,6 @@ const timePeriodOptions = [
     { value: 'allTime', label: 'All Time' },
 ];
 
-// Utility function
 const getTimeAgoString = (createdAt: string) => {
   const createdDate = new Date(createdAt);
   const now = new Date();
@@ -136,7 +118,6 @@ const getStartDate = (period: string): Date | null => {
     }
 };
 
-// --- PIE CHART RENDERERS ---
 const RADIAN = Math.PI / 180;
 const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent, name }: any) => {
   const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
@@ -174,22 +155,16 @@ const renderActiveShape = (props: any) => {
 const AdminDashboardPage: React.FC = () => {
   const router = useRouter(); 
   const [authLoading, setAuthLoading] = useState(true);
-
-  const pathname = usePathname();
-  const [isSidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
-  const headerHeight = 60; 
   const [isVerySmallScreen, setIsVerySmallScreen] = useState(false);
-  const [hoveredIcon, setHoveredIcon] = React.useState<string | null>(null);
-  const [hoveredMenuItem, setHoveredMenuItem] = useState<string | null>(null);
-  
   const [timePeriod, setTimePeriod] = useState('allTime'); 
   const [activeIndex, setActiveIndex] = useState(-1); 
-
-  const [realComplaints, setRealComplaints] = useState<Complaint[]>([]); 
   const [isDataLoading, setIsDataLoading] = useState(true); 
+  const [kpiStats, setKpiStats] = useState({ new: 0, stuck: 0, closed: 0, total: 0 });
+  const [pieData, setPieData] = useState<{name: string, value: number, color: string}[]>([]);
+  const [popularComplaints, setPopularComplaints] = useState<Complaint[]>([]);
 
-   // --- 1. SECURITY: SESSION & ROLE CHECK ---
   useEffect(() => {
   const checkAdminAccess = async () => {
     // 1. Get the current session
@@ -221,49 +196,12 @@ const AdminDashboardPage: React.FC = () => {
 }, [router]);
 
   // --- FETCH DATA ---
-  const fetchComplaintsData = useCallback(async () => {
-      setIsDataLoading(true);
-      const { data, error } = await supabase
-          .from('complaint_form')
-          .select('*')
-          .order('created_at', { ascending: false });
-
-      if (error) {
-          console.error('Error fetching complaints:', error);
-          setRealComplaints([]); 
-      } else if (data) {
-          setRealComplaints(data as Complaint[]); 
-      }
-      setIsDataLoading(false);
-  }, []);
-
-    useEffect(() => {
-    if (!authLoading) {
-      fetchComplaintsData();
-      const handleResize = () => {
-        setIsMobile(window.innerWidth < 768);
-        setIsVerySmallScreen(window.innerWidth < 480);
-      };
-      handleResize();
-      window.addEventListener('resize', handleResize);
-      return () => window.removeEventListener('resize', handleResize);
-    }
-  }, [authLoading, fetchComplaintsData]);
-  const [kpiStats, setKpiStats] = useState({ new: 0, stuck: 0, closed: 0, total: 0 });
-  const [pieData, setPieData] = useState<{name: string, value: number, color: string}[]>([]);
-  const [popularComplaints, setPopularComplaints] = useState<Complaint[]>([]);
-
-  // --- FETCH DATA ---
   const fetchDashboardData = useCallback(async () => {
     setIsDataLoading(true);
-
-    // Calculate the start date based on the selected timePeriod
     const startDate = getStartDate(timePeriod);
-    // If startDate is null (All Time), use a very old date (e.g., epoch 0)
     const effectiveDate = startDate ? startDate.toISOString() : '1970-01-01T00:00:00Z';
 
     try {
-        // --- REQUEST A: Analytics (Call the RPC we made) ---
         const { data: statsData, error: statsError } = await supabase
             .rpc('get_dashboard_stats', { start_date: effectiveDate });
 
@@ -280,18 +218,16 @@ const AdminDashboardPage: React.FC = () => {
             setPieData(processedPieData);
         }
 
-        // --- REQUEST B: High Popularity List (Standard Query) ---
         let query = supabase
             .from('complaint_form')
             .select('*')
             .neq('complaint_status', 'Closed Case') 
             .eq('complaint_is_private', false)
             .gte('created_at', effectiveDate)       
-            .order('complaint_upvote', { ascending: false, nullsFirst: false }) 
+            .order('vote_count', { ascending: false, nullsFirst: false }) 
             .limit(5);                              
 
         const { data: popularData, error: popularError } = await query;
-
         if (popularError) throw popularError;
         setPopularComplaints(popularData as Complaint[]);
 
@@ -300,32 +236,13 @@ const AdminDashboardPage: React.FC = () => {
     } finally {
         setIsDataLoading(false);
     }
-}, [timePeriod]); // Re-run whenever timePeriod changes
+}, [timePeriod]);
 
-// 3. Use Effect
 useEffect(() => {
-    fetchDashboardData();
-}, [fetchDashboardData]);
-
-  // --- FILTER & KPI CALCULATIONS ---
-  const filteredComplaints = useMemo(() => {
-    const startDate = getStartDate(timePeriod);
-    const startTime = startDate ? startDate.getTime() : 0; 
-    
-    return realComplaints.filter(complaint => {
-        const complaintTime = new Date(complaint.created_at).getTime();
-        return startDate === null || complaintTime >= startTime;
-    });
-  }, [timePeriod, realComplaints]);
-
-
-  const kpiValues = useMemo(() => {
-    const newComplaints = filteredComplaints.filter(c => c.complaint_status === 'Case Submitted').length;
-    const stuckComplaints = filteredComplaints.filter(c => c.complaint_status === 'Stuck').length;
-    const closedComplaints = filteredComplaints.filter(c => c.complaint_status === 'Closed Case').length;
-    const totalComplaints = filteredComplaints.length; 
-    return { newComplaints, stuckComplaints, closedComplaints, totalComplaints };
-  }, [filteredComplaints]);
+    if (!authLoading) {
+      fetchDashboardData();
+    }
+  }, [authLoading, fetchDashboardData]);
 
   const kpiData = useMemo(() => [
   { title: 'New Complaints', value: kpiStats.new, icon: <FaExclamationCircle />, color: '#f44336', key: 'new' }, 
@@ -334,7 +251,6 @@ useEffect(() => {
   { title: 'Total Complaints', value: kpiStats.total, icon: <FaClipboardList />, color: VAR_PURPLE, key: 'total' }, 
 ], [kpiStats]);
 
-  // --- NAVIGATION HANDLER ---
   const handleIconClick = (key: string) => {
     if (key === 'new') {
       router.push('/complaintManagement?status=Case Submitted');
@@ -686,7 +602,7 @@ useEffect(() => {
                                                   }}
                                                 >
                                                   <FaArrowUp style={{ marginRight: '5px' }} />
-                                                  {complaint.complaint_upvote || 0}
+                                                  {complaint.vote_count || 0}
                                                 </div>
                                               </div>
                                               <div style={{ fontSize: '12px', color: 'gray', marginTop: '10px' }}>

@@ -37,24 +37,12 @@ const VAR_YELLOW = '#FBDD50';
 const VAR_WHITE = 'white';
 const VAR_BLACK = 'black'; 
 
-// --- DEFINING THE ITEM COMPONENT ---
-const Item = styled(Paper)(({ theme }) => ({
-  backgroundColor: '#fff',
-  ...theme.typography.body2,
-  padding: theme.spacing(0), 
-  textAlign: 'left',
-  color: (theme.vars ?? theme).palette.text.secondary,
-  boxShadow: 'none', 
-  ...theme.applyStyles('dark', {
-    backgroundColor: '#1A2027',
-  }),
-}));
-
 // --- INTERFACES ---
 interface Complaint {
   complaint_id: number;
   created_at: string;
-  user_id: number;
+  user_id: number; // Keeping this for legacy, but we use user_uuid now
+  user_uuid: string; // <--- ADDED THIS FIELD based on your database
   complaint_title: string;
   complaint_desc: string; 
   complaint_category: string;
@@ -74,9 +62,8 @@ interface Technician {
 }
 
 interface Student {
-  id: number;
   user_name: string;
-  user_matric: number;
+  user_matric: string;
   user_email: string;
 }
 
@@ -136,7 +123,10 @@ const ComplaintManagementPage: React.FC = () => {
 
   const [filterPeriod, setFilterPeriod] = useState('all');
   const [filterCategory, setFilterCategory] = useState('all');
-  const [sortModel, setSortModel] = useState<GridSortModel>([]);
+  
+  const [sortModel, setSortModel] = useState<GridSortModel>([
+    { field: 'created_at', sort: 'asc' }
+  ]);
 
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [tempFilterPeriod, setTempFilterPeriod] = useState('all');
@@ -160,28 +150,20 @@ const ComplaintManagementPage: React.FC = () => {
   // --- 1. SECURITY: SESSION & ROLE CHECK ---
     useEffect(() => {
     const checkAdminAccess = async () => {
-      // 1. Get the current session
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
   
       if (sessionError || !session) {
-        router.push('/'); // No session -> Redirect to login/landing
+        router.push('/'); 
         return;
       }
   
-      // 2. Check the role directly from user metadata
-      // Supabase stores custom data in user_metadata or app_metadata
       const userRole = session.user.user_metadata?.role || session.user.app_metadata?.role;
   
-      console.log("Current User Email:", session.user.email);
-      console.log("Detected Role:", userRole);
-  
       if (userRole !== 'admin') {
-        // Logged in but not an admin -> Redirect to user dashboard
         router.push('/dashboard'); 
         return;
       }
   
-      // 3. If we reached here, the user is an admin
       setAuthLoading(false); 
     };
   
@@ -194,7 +176,8 @@ const ComplaintManagementPage: React.FC = () => {
     setLoading(true);
     const { data, error } = await supabase
       .from('complaint_form') 
-      .select('*'); 
+      .select('*')
+      .order('created_at', { ascending: true }); 
 
     if (error) {
       console.error('Error fetching complaints:', error);
@@ -238,18 +221,26 @@ const ComplaintManagementPage: React.FC = () => {
     setSelectedTech(complaint.technician_id || '');
     setStuckReason(complaint.complaint_reason_stuck || '');
 
-    if (complaint.user_id) {
+    // --- UPDATED: Fetch from Auth User Metadata using RPC ---
+    if (complaint.user_uuid) {
+      // We use the SQL function 'get_student_details' we created
       const { data, error } = await supabase
-        .from('user')
-        .select('id, user_name, user_matric, user_email')
-        .eq('user_matric', complaint.user_id) 
-        .single();
-      
+        .rpc('get_student_details', { 
+          target_uuid: complaint.user_uuid 
+        });
+
       if (error) {
-        console.error('Error fetching student info:', error);
+        console.error('Error fetching student info from Auth:', error);
         setStudentInfo(null);
-      } else if (data) {
-        setStudentInfo(data as Student);
+      } else if (data && data.length > 0) {
+        // Map the returned data to our Student interface
+        setStudentInfo({
+          user_name: data[0].user_name || 'N/A',
+          user_matric: data[0].user_matric || 'N/A',
+          user_email: data[0].user_email || 'N/A',
+        });
+      } else {
+        setStudentInfo(null);
       }
     } else {
       setStudentInfo(null);
@@ -325,7 +316,7 @@ const ComplaintManagementPage: React.FC = () => {
     setFilterCategory('all');
     setFilterStatus('all');
     setVisibility('public');
-    setSortModel([]); 
+    setSortModel([{ field: 'created_at', sort: 'asc' }]); 
     
     setTempFilterPeriod('all');
     setTempFilterCategory('all');
@@ -353,7 +344,6 @@ const ComplaintManagementPage: React.FC = () => {
 
   // --- STYLES ---
 
-  // 1. Circular + Purple (For Filter Toolbar inputs only)
   const purpleInputSx = {
     '& .MuiOutlinedInput-root': {
       borderRadius: '35px', 
@@ -366,23 +356,21 @@ const ComplaintManagementPage: React.FC = () => {
     }
   };
 
-  // 2. Dialog Inputs (Purple Focus + 50px Radius)
   const dialogInputSx = {
     '& .MuiOutlinedInput-root': {
       borderRadius: '30px', 
       '&:hover fieldset': {
-        borderColor: `${VAR_PURPLE} !important`, // Purple on hover
+        borderColor: `${VAR_PURPLE} !important`, 
       },
       '&.Mui-focused fieldset': {
-        borderColor: `${VAR_PURPLE} !important`, // Purple on focus
+        borderColor: `${VAR_PURPLE} !important`, 
       },
     },
     '& .MuiInputLabel-root.Mui-focused': {
-      color: `${VAR_PURPLE} !important`, // Purple label
+      color: `${VAR_PURPLE} !important`, 
     }
   };
 
-  // 3. Menu Items (Gray Selected)
   const grayMenuItemSx = {
     '&.Mui-selected': {
       backgroundColor: 'rgba(0, 0, 0, 0.08) !important', 
@@ -398,7 +386,6 @@ const ComplaintManagementPage: React.FC = () => {
     const handleResize = () => {
       const width = window.innerWidth;
       
-      // Safety: Prevent horizontal scroll on body
       document.body.style.overflowX = 'hidden';
 
       if (width < 768) {
@@ -414,7 +401,6 @@ const ComplaintManagementPage: React.FC = () => {
       else {
           setIsMobile(false);
           setIsTablet(false);
-          // Responsive Reset Button Logic for Desktop
           if (width < 1450) {
             setShowResetText(false); 
           } else {
@@ -483,6 +469,10 @@ const ComplaintManagementPage: React.FC = () => {
       );
     }
 
+    filtered.sort((a, b) => 
+        moment(a.created_at).valueOf() - moment(b.created_at).valueOf()
+    );
+
     setComplaints(filtered); 
   }, [searchTerm, visibility, allComplaints, filterPeriod, filterCategory, filterStatus]); 
 
@@ -496,11 +486,15 @@ const ComplaintManagementPage: React.FC = () => {
   // 1. MOBILE COLUMNS (<768px)
   const mobileColumns: GridColDef[] = [
     { 
-      field: 'complaint_id', 
+      field: 'row_index', 
       headerName: 'ID', 
       flex: 0.5, 
       minWidth: 50,
-      headerClassName: 'bold-header'
+      headerClassName: 'bold-header',
+      sortable: false,
+      filterable: false,
+      renderCell: (params: GridRenderCellParams) => 
+        params.api.getRowIndexRelativeToVisibleRows(params.id) + (paginationModel.page * paginationModel.pageSize) + 1
     },
     { 
       field: 'complaint_title', 
@@ -541,7 +535,16 @@ const ComplaintManagementPage: React.FC = () => {
 
   // 2. TABLET COLUMNS (768px - 1100px)
   const tabletColumns: GridColDef[] = [
-    { field: 'complaint_id', headerName: 'ID', flex: 0.5, minWidth: 50 },
+    { 
+      field: 'row_index', 
+      headerName: 'ID', 
+      flex: 0.5, 
+      minWidth: 50,
+      sortable: false,
+      filterable: false,
+      renderCell: (params: GridRenderCellParams) => 
+        params.api.getRowIndexRelativeToVisibleRows(params.id) + (paginationModel.page * paginationModel.pageSize) + 1
+    },
     { field: 'complaint_title', headerName: 'Title', flex: 2, minWidth: 140 },
     { field: 'complaint_category', headerName: 'Category', flex: 1, minWidth: 100 },
     { 
@@ -584,7 +587,16 @@ const ComplaintManagementPage: React.FC = () => {
 
   // 3. DESKTOP COLUMNS (>1100px)
   const desktopColumns: GridColDef[] = [
-    { field: 'complaint_id', headerName: 'ID', flex: 0.5, minWidth: 80 },
+    { 
+      field: 'row_index', 
+      headerName: 'ID', 
+      flex: 0.5, 
+      minWidth: 80,
+      sortable: false,
+      filterable: false,
+      renderCell: (params: GridRenderCellParams) => 
+        params.api.getRowIndexRelativeToVisibleRows(params.id) + (paginationModel.page * paginationModel.pageSize) + 1
+    },
     { 
       field: 'created_at', 
       headerName: 'Submitted', 
@@ -643,7 +655,6 @@ const ComplaintManagementPage: React.FC = () => {
     }
   ];
 
-  // ASSIGN COLUMNS BASED ON STATE
   if (isMobile) {
     columns = mobileColumns;
   } else if (isTablet) {
@@ -652,7 +663,6 @@ const ComplaintManagementPage: React.FC = () => {
     columns = desktopColumns;
   }
 
-   // --- AUTH LOADING RENDER ---
       if (authLoading) {
         return (
           <Box sx={{ display: 'flex', height: '100vh', justifyContent: 'center', alignItems: 'center', flexDirection: 'column' }}>
@@ -1066,10 +1076,8 @@ const ComplaintManagementPage: React.FC = () => {
         maxWidth="sm" 
         scroll="paper"
       >
-        {/* Adjusted padding to '25px' to exactly match TrackPage */}
         <DialogContent sx={{ padding: '25px', bgcolor: 'white' }}> 
             
-          {/* Header with Title and Status Button (Exact match of TrackPage structure) */}
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
               <Typography style={{fontSize: '18px'}} fontWeight="bold">
                 Complaint Details
@@ -1084,9 +1092,7 @@ const ComplaintManagementPage: React.FC = () => {
               <CircularProgress />
             </Box>
           ) : (
-            // REMOVED <Stack> and added margin="normal" to TextFields below to exactly match page.tsx spacing/positioning.
             <>
-                {/* COMPLAINT INFO */}
                 <TextField
                   label="Complaint Title"
                   fullWidth
@@ -1127,7 +1133,6 @@ const ComplaintManagementPage: React.FC = () => {
                     sx={dialogInputSx} 
                 />
                 
-                {/* FIX: Ensure the value is always defined (string) to prevent controlled/uncontrolled error */}
                 <TextField
                     label={visibility === 'public' ? "Popularity" : "Priority"}
                     fullWidth
@@ -1136,10 +1141,10 @@ const ComplaintManagementPage: React.FC = () => {
                     value={
                         selectedComplaint
                             ? (visibility === 'public' 
-                                ? String(selectedComplaint.complaint_upvote ?? 0) // Ensures string value for popularity
-                                : (selectedComplaint.complaint_priority || 'N/A') // Ensures string value for priority
+                                ? String(selectedComplaint.complaint_upvote ?? 0) 
+                                : (selectedComplaint.complaint_priority || 'N/A') 
                             )
-                            : '' // Returns empty string when dialog is closed (selectedComplaint is null)
+                            : '' 
                     }
                     InputProps={{ readOnly: true }}
                     sx={dialogInputSx} 

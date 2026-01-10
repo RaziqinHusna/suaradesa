@@ -31,9 +31,49 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   const [hoveredIcon, setHoveredIcon] = useState<string | null>(null);
   const [hoveredMenuItem, setHoveredMenuItem] = useState<string | null>(null);
 
+  // --- Session Timer + Logout Warning ---
+    const [secondsLeft, setSecondsLeft] = useState(600);
+    const [showTimeoutModal, setShowTimeoutModal] = useState(false);
+
   const toggleSidebar = () => {
     setSidebarOpen(prev => !prev);
   };
+
+  // --- IDLE TIMEOUT LOGIC WITH MODAL WARNING ---
+    useEffect(() => {
+      const countdownInterval = setInterval(() => {
+        setSecondsLeft((prev) => {
+          // Show modal when only 10 seconds are left
+          if (prev === 11) {
+            setShowTimeoutModal(true);
+          }
+  
+          if (prev <= 1) {
+            clearInterval(countdownInterval);
+            setShowTimeoutModal(false);
+            handleLogout(); 
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+  
+      const resetTimer = () => {
+        // Only auto-reset if the modal isn't showing
+        // If modal is showing, user MUST click the button
+        if (!showTimeoutModal) {
+          setSecondsLeft(600); 
+        }
+      };
+  
+      const events = ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart'];
+      events.forEach(event => window.addEventListener(event, resetTimer));
+  
+      return () => {
+        clearInterval(countdownInterval);
+        events.forEach(event => window.removeEventListener(event, resetTimer));
+      };
+    }, [showTimeoutModal]); // Re-bind listeners when modal state changes
 
   // --- Log Out Logic ---
   const handleLogout = async () => {
@@ -130,6 +170,25 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
           onClick={() => isMobile ? toggleSidebar() : router.push('/adminDashboard')}
         />
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '15px' }}>
+
+          {/* Only appears during the final 30 seconds */}
+          {secondsLeft <= 30 && (
+            <div style={{ 
+              backgroundColor: secondsLeft < 15 ? '#dc2626' : 'rgba(255,255,255,0.15)', 
+              color: 'white', 
+              padding: '4px 12px', 
+              borderRadius: '20px', 
+              fontSize: '11px',
+              fontWeight: 'bold',
+              border: '1px solid rgba(255,255,255,0.3)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '5px'
+            }}>
+              <span style={{ fontSize: '10px', opacity: 0.9 }}>TIMEOUT SESSION:</span>
+              {Math.floor(secondsLeft / 60)}:{(secondsLeft % 60).toString().padStart(2, '0')}
+            </div>
+          )}
           
           <FaBell 
             size={26} 
@@ -173,19 +232,6 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                         <p style={{ fontSize: '14px', fontWeight: 'bold', margin: 0 }}>Admin Account</p>
                         <p style={{ fontSize: '12px', color: '#666', margin: 0 }}>admin@usm.my</p>
                      </div>
-
-                    {/* <button
-                      onClick={() => setMenuMode('password')} 
-                      style={{
-                        width: '100%', textAlign: 'left', padding: '10px 12px', display: 'flex',
-                        alignItems: 'center', gap: '10px', backgroundColor: 'white', border: 'none',
-                        borderRadius: '8px', cursor: 'pointer', fontSize: '14px', color: '#333',
-                      }}
-                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f5f5f5'}
-                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'white'}
-                    >
-                      <FaKey size={14} /> Change Password
-                    </button> */}
 
                     <button
                       onClick={handleLogout} // UPDATED HERE
@@ -298,6 +344,77 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
           {children}
         </div>
       </div>
+
+      {/* --- TIMEOUT WARNING MODAL (Styled to match Password Reset) --- */}
+            {showTimeoutModal && (
+              <div style={{
+                position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh',
+                backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex',
+                justifyContent: 'center', alignItems: 'center', zIndex: 9999
+              }}>
+                <div style={{
+                  backgroundColor: 'white', 
+                  borderRadius: '16px', // rounded-2xl
+                  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)', // shadow-md
+                  width: '450px', 
+                  maxWidth: '90%',
+                  overflow: 'hidden' // Ensures header corners stay rounded
+                }}>
+                  {/* Purple Header */}
+                  <div style={{
+                    backgroundColor: '#491d74',
+                    color: 'white',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '16px 0',
+                  }}>
+                    <h1 style={{ fontSize: '16px', fontWeight: '600', margin: 0 }}>Inactive Session</h1>
+                  </div>
+      
+                  {/* Body Content */}
+                  <div style={{ padding: '30px', textAlign: 'center' }}>
+                    <p style={{ marginBottom: '20px', color: '#4b5563', fontSize: '15px' }}>
+                      Your session is about to expire due to inactivity. 
+                      <br />You will be logged out in:
+                    </p>
+                    
+                    <div style={{ 
+                      fontSize: '32px', 
+                      fontWeight: 'bold', 
+                      color: '#491d74', 
+                      marginBottom: '25px',
+                      backgroundColor: '#f3eef8',
+                      display: 'inline-block',
+                      padding: '10px 30px',
+                      borderRadius: '12px'
+                    }}>
+                      {secondsLeft}s
+                    </div>
+      
+                    <Button 
+                      variant="contained" 
+                      onClick={() => {
+                        setSecondsLeft(60);
+                        setShowTimeoutModal(false);
+                      }}
+                      sx={{ 
+                        backgroundColor: '#491d74',
+                        color: 'white',
+                        borderRadius: '50px',
+                        textTransform: 'none',
+                        fontWeight: 'bold',
+                        width: '100%',
+                        padding: '10px',
+                        '&:hover': { backgroundColor: '#371554' }
+                      }}
+                    >
+                      Stay Logged In
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
     </>
   );
 };

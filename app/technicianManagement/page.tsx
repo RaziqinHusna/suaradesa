@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from 'next/navigation';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, DragEvent, ChangeEvent } from 'react';
 import { FaBars, FaUserCircle, FaBell, FaSignOutAlt, FaTachometerAlt, FaHistory, FaClipboardList, FaCogs, FaEdit, FaSearch, FaUndo, FaFilter } from 'react-icons/fa';
 import { 
   Box, 
@@ -200,6 +200,56 @@ const TechnicianManagementPage: React.FC = () => {
     },
   };
 
+  const PURPLE = '#491d74';
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isDragOver, setIsDragOver] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+
+  const handleFileProcess = (file: File) => {
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setFormData(prev => ({ ...prev, tech_image_url: reader.result as string }));
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const onDragOver = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragOver(true);
+  };
+
+  const onDragLeave = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragOver(false);
+  };
+
+  const onDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      handleFileProcess(e.dataTransfer.files[0]);
+    }
+  };
+
+  const dropZoneStyle: React.CSSProperties = {
+    textAlign: 'center',
+    padding: '30px 20px',
+    border: `2px dashed ${PURPLE}`,
+    borderRadius: '8px',
+    cursor: 'pointer',
+    transition: 'border-color 0.2s, background-color 0.2s',
+    backgroundColor: (isDragOver || isHovered) ? '#f9f5fb' : 'white',
+    marginTop: '10px',
+    marginBottom: '10px',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center'
+  };
+ 
 
   // COPY THISS
   const [gridKey, setGridKey] = useState(0);
@@ -267,27 +317,25 @@ const [showDeleteButton, setShowDeleteButton] = useState(false);
 };
 
 const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
 const handleConfirmChange = async () => {
-    if (technicianToUpdate && newAvailability !== null) {
-      // Close dialog
-      setIsAvailabilityDialogOpen(false);
-      // Update in database
-      const { error } = await supabase
-        .from('technician')
-        .update({ availability: newAvailability })
-        .eq('staff_id', technicianToUpdate.staff_id);
-      if (error) {
-        setErrorMessage('Error changing technician availability');
-      } else {
-        // Update local state
-        setAllTechnicians(prev => prev.map(t => t.staff_id === technicianToUpdate.staff_id ? { ...t, availability: newAvailability } : t));
-        // Show success message
-        setSuccessMessage(`Technician availability changed to ${newAvailability ? 'Available' : 'Unavailable'}`);
-      }
+  if (technicianToUpdate && newAvailability !== null) {
+    // Close dialog
+    setIsAvailabilityDialogOpen(false);
+    // Update in database
+    const { error } = await supabase
+      .from('technician')
+      .update({ availability: newAvailability })
+      .eq('staff_id', technicianToUpdate.staff_id);
+    if (error) {
+      setErrorMessage('Error changing technician availability');
+    } else {
+      // Update local state
+      setAllTechnicians(prev => prev.map(t => t.staff_id === technicianToUpdate.staff_id ? { ...t, availability: newAvailability } : t));
+      // Show success message
+      setSuccessMessage(`Technician availability changed to ${newAvailability ? 'Available' : 'Unavailable'}`);
     }
-  };
-
+  }
+};
   const handleCancelChange = () => {
     setIsAvailabilityDialogOpen(false);
   };
@@ -1089,44 +1137,63 @@ const handleConfirmChange = async () => {
               {isEditMode ? 'Edit Technician' : 'Add New Technician'}
             </DialogTitle>
             {/* Profile Image */}
-              <input
-                accept="image/*"
-                style={{ display: 'none' }}
-                id="profile-image-upload"
-                type="file"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) {
-                    const reader = new FileReader();
-                    reader.onloadend = () => {
-                      setFormData(prev => ({ ...prev, tech_image_url: reader.result as string }));
-                    };
-                    reader.readAsDataURL(file);
-                  }
-                }}
-              />
+              <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
+            Profile Picture
+          </label>
 
-              {/* Label acting as button */}
-              <label htmlFor="profile-image-upload" style={{ cursor: 'pointer' }}>
-                <Button variant="contained" component="span" 
-                sx={{bgcolor: 'var(--color-primary-purple)', 
-                  borderRadius: '50px', 
-                  textTransform: 'none', }}
-                >
-                  Upload Profile Picture
-                </Button>
-              </label>
+          <div
+            style={dropZoneStyle}
+            onClick={() => fileInputRef.current?.click()}
+            onDrop={onDrop}
+            onDragOver={onDragOver}
+            onDragLeave={onDragLeave}
+            onMouseEnter={() => setIsHovered(true)}
+            onMouseLeave={() => setIsHovered(false)}
+          >
+            <input
+              type="file"
+              accept="image/*"
+              ref={fileInputRef}
+              style={{ display: 'none' }}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                if (e.target.files && e.target.files[0]) {
+                  handleFileProcess(e.target.files[0]);
+                }
+              }}
+            />
 
-            {/* Show the preview of the selected image */}
-            <div style={{ marginTop: '10px' }}>
-              {formData.tech_image_url && (
+            {formData.tech_image_url ? (
+              <>
                 <img
                   src={formData.tech_image_url}
                   alt="Profile Preview"
-                  style={{ width: '100px', height: '100px', objectFit: 'cover', borderRadius: '8px' }}
+                  style={{
+                    width: '100px',
+                    objectFit: 'cover',
+                    borderRadius: '8px',
+                    marginBottom: '10px',
+                    boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
+                  }}
                 />
-              )}
-            </div>
+                <p style={{ color: PURPLE, fontWeight: 'bold', margin: '0', fontSize: '0.9rem' }}>
+                  Click or Drop to Replace
+                </p>
+              </>
+            ) : (
+              <>
+                <div style={{ fontSize: '2rem', marginBottom: '10px' }}>
+                  ☁️
+                </div>
+                <p style={{ color: '#333', margin: '0', fontWeight: 'bold' }}>
+                  Click to upload or drag and drop
+                </p>
+                <p style={{ color: '#888', margin: '5px 0 0 0', fontSize: '0.8em' }}>
+                  PNG, JPG, GIF
+                </p>
+              </>
+            )}
+          </div>
+
 
             {/* Full Name */}
             <TextField

@@ -80,7 +80,9 @@ const StatusChip: React.FC<StatusChipProps> = ({ status }) => {
       label={label} 
       size="small" 
       sx={{ 
-          width: 130, 
+          width: 'fit-content', 
+          minWidth: 140,        
+          px: 2, 
           backgroundColor: bgcolor, 
           color: color,
           fontWeight: 600, 

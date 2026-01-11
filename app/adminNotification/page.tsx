@@ -22,7 +22,6 @@ const AdminNotificationPage: React.FC = () => {
     markAllAsRead 
   } = useAdminNotifications();
 
-  // Hydration fix
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
   if (!mounted) return null;

@@ -1,8 +1,3 @@
-/**
- * types.ts
- * Shared interfaces for the Admin Notification module.
- */
-
 export interface DbNotification {
   id: number;
   created_at: string;

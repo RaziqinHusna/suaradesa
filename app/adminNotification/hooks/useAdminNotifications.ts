@@ -46,11 +46,10 @@ export const useAdminNotifications = () => {
         }
 
         // B. Fetch the fresh data from the database
-        // FIX: We define 'data' here using const destructuring
         const { data } = await supabase
             .from('notifications')
             .select('*')
-            .is('user_id', null) // Only fetch shared admin notifications
+            .is('user_id', null)
             .order('created_at', { ascending: false });
 
         // C. Update State
@@ -77,7 +76,6 @@ export const useAdminNotifications = () => {
   };
 
   const markAsReadAndRedirect = async (notif: DbNotification) => {
-    // Optimistic Update
     setAllNotifications(prev => prev.map(n => n.id === notif.id ? { ...n, is_read: true } : n));
 
     if (!notif.is_read) {
@@ -90,7 +88,6 @@ export const useAdminNotifications = () => {
   };
 
   const markAllAsRead = async () => {
-    // Optimistic Update
     setAllNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
 
     await supabase.from('notifications')

@@ -1,15 +1,10 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-// FIX: Added Box, Alert, Button to imports
 import { Grid, CircularProgress, Typography, Stack, Box, Alert, Button } from '@mui/material';
 import AdminLayout from '@/components/adminLayout';
-
-// Logic & Data
 import { useAdminDashboard } from './hooks/useAdminDashboard';
 import { COLORS } from './constants/themeConstants';
-
-// UI Components
 import { DashboardHeader } from './components/DashboardHeader';
 import { KpiStatsGrid } from './components/KpiStatsGrid';
 import { CategoryPieChart } from './components/CategoryPieChart';
@@ -20,7 +15,7 @@ const AdminDashboardPage: React.FC = () => {
   const { 
     authLoading, 
     isDataLoading,
-    error, // <--- Destructure error here
+    error, 
     timePeriod, 
     kpiStats, 
     pieData, 
@@ -30,7 +25,6 @@ const AdminDashboardPage: React.FC = () => {
     navigateToComplaintDetail
   } = useAdminDashboard();
 
-  // --- HYDRATION FIX ---
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
   if (!mounted) return null;
@@ -45,7 +39,7 @@ const AdminDashboardPage: React.FC = () => {
     );
   }
 
-  // 2. Error State (Optimzation #2)
+  // 2. Error State
   if (error) {
     return (
       <AdminLayout>

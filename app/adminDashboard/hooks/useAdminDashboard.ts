@@ -15,7 +15,7 @@ export const useAdminDashboard = () => {
   const [pieData, setPieData] = useState<ChartDataPoint[]>([]);
   const [popularComplaints, setPopularComplaints] = useState<Complaint[]>([]);
   
-  // NEW: Error State
+  // Error State
   const [error, setError] = useState<string | null>(null);
 
   // 1. Check Admin Access
@@ -44,7 +44,7 @@ export const useAdminDashboard = () => {
     const effectiveDate = startDate ? startDate.toISOString() : '1970-01-01T00:00:00Z';
 
     try {
-      // Parallel Fetching (Optimization #1)
+      // Parallel Fetching
       const [statsResponse, popularResponse] = await Promise.all([
         supabase.rpc('get_dashboard_stats', { start_date: effectiveDate }),
         supabase

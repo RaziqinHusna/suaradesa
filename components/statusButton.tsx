@@ -1,9 +1,11 @@
 import React from 'react';
-import { Chip } from '@mui/material';
+import { Chip, SxProps, Theme } from '@mui/material';
 import { grey } from '@mui/material/colors';
 
 interface StatusChipProps {
   status: string | null;
+  // Add support for custom styles passed from parent (e.g., width)
+  sx?: SxProps<Theme>; 
 }
 
 // Custom configuration mapping status names to specific colors
@@ -16,14 +18,14 @@ const CUSTOM_STATUS_MAP = {
 
     // 2. In Review (Pink) 
     'In Review': {
-        bgcolor: '#FCE4EC', // Light Pink 
-        color: '#C2185B'    // Dark Pink text 
+        bgcolor: '#FCE4EC', 
+        color: '#C2185B' 
     },
 
     // 3. Assigned Technician (Blue) 
     'Assigned Technician': {
-        bgcolor: '#E3F2FD', // Light Blue
-        color: '#1565C0'    // Dark Blue text
+        bgcolor: '#E3F2FD', 
+        color: '#1565C0' 
     },
 
     // 4. In Progress (Yellow)
@@ -51,7 +53,6 @@ const CUSTOM_STATUS_MAP = {
     },
 };
 
-
 const getStatusProps = (status: string | null) => {
   if (!status) {
     return { label: 'N/A', bgcolor: grey[100], color: grey[700] };
@@ -67,19 +68,15 @@ const getStatusProps = (status: string | null) => {
   return { label: status, bgcolor: grey[100], color: grey[700] };
 };
 
-
-const StatusChip: React.FC<StatusChipProps> = ({ status }) => {
+const StatusChip: React.FC<StatusChipProps> = ({ status, sx }) => {
   const { label, bgcolor, color } = getStatusProps(status);
-
-  // Note: The FaCircle import and Box component are no longer required in this file
-  // if this is the only place the dot was used.
 
   return (
     <Chip 
-      // --- CHANGE IS HERE: Label is now just the text string ---
       label={label} 
       size="small" 
       sx={{ 
+          // Default styles
           width: 'fit-content', 
           minWidth: 140,        
           px: 2, 
@@ -89,6 +86,9 @@ const StatusChip: React.FC<StatusChipProps> = ({ status }) => {
           border: 'none', 
           textTransform: 'none',
           boxShadow: 'none',
+          
+          // Spread incoming styles (like width: '200px') here to override defaults
+          ...sx 
       }}
     />
   );

@@ -32,6 +32,7 @@ import AdminLayout from '@/components/adminLayout';
 
 
 interface Technicians {
+  id: number;
   tech_image_url: string;
   staff_id: string;
   tech_name: string;
@@ -310,11 +311,32 @@ const [showDeleteButton, setShowDeleteButton] = useState(false);
     setIsFilterOpen(false);
   };
 
-  const handleToggleAvailability = (tech: Technicians) => {
-  setTechnicianToUpdate(tech);
-  setNewAvailability(!tech.availability);
-  setIsAvailabilityDialogOpen(true);
-};
+  const handleToggleAvailability = async (tech: Technicians) => {
+    // 1. Check Supabase for active tasks linked to this technician's ID
+    const { count, error } = await supabase
+      .from('complaint_form')
+      .select('*', { count: 'exact', head: true }) 
+      .eq('technician_id', tech.id) // Using the integer ID (e.g., 12)
+      .neq('complaint_status', 'Closed Case')
+      .neq('complaint_status', 'Request to Close Case');
+
+    if (error) {
+      console.error('Error checking technician status:', error);
+      setErrorMessage('System Error: Unable to verify technician activity.');
+      return;
+    }
+
+    // 2. If count > 0, they are busy. Block the action.
+    if (count !== null && count > 0) {
+      setErrorMessage('Action Denied: This technician is currently busy with a task.');
+      return; 
+    }
+
+    // 3. If free, proceed to open the confirmation dialog
+    setTechnicianToUpdate(tech);
+    setNewAvailability(!tech.availability);
+    setIsAvailabilityDialogOpen(true);
+  };
 
 const [errorMessage, setErrorMessage] = useState<string | null>(null);
 const handleConfirmChange = async () => {
@@ -451,17 +473,19 @@ const handleConfirmChange = async () => {
 };
 
   async function fetchTechnicians() {
-  setLoading(true);
-  const { data, error } = await supabase
-    .from('technician')
-    .select('tech_image_url, tech_name, staff_id, specialization, tech_phone, availability');
-  if (error) {
-    console.error('Error fetching technicians:', error);
-  } else if (data) {
-    setAllTechnicians(data as Technicians[]);
+    setLoading(true);
+    // ADD 'id' TO THE SELECT LIST BELOW
+    const { data, error } = await supabase
+      .from('technician')
+      .select('id, tech_image_url, tech_name, staff_id, specialization, tech_phone, availability');
+      
+    if (error) {
+      console.error('Error fetching technicians:', error);
+    } else if (data) {
+      setAllTechnicians(data as Technicians[]);
+    }
+    setLoading(false);
   }
-  setLoading(false);
-}
 
   const handleOpenDeleteDialog = (staffId: string) => {
     setDeleteStaffId(staffId);

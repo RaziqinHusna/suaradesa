@@ -7,14 +7,14 @@ export const useAdminNotifications = () => {
   const router = useRouter();
   const hasRunLogic = useRef(false);
 
-  // --- State ---
+  // state
   const [authLoading, setAuthLoading] = useState(true);
   const [dataLoading, setDataLoading] = useState(true);
   const [allNotifications, setAllNotifications] = useState<DbNotification[]>([]);
   const [filteredNotifications, setFilteredNotifications] = useState<DbNotification[]>([]);
   const [filter, setFilter] = useState<NotificationFilterType>('all');
 
-  // --- 1. Check Auth ---
+  // check auth
   useEffect(() => {
     const checkAdminAccess = async () => {
       const { data: { session } } = await supabase.auth.getSession();
@@ -30,7 +30,7 @@ export const useAdminNotifications = () => {
     checkAdminAccess();
   }, [router]);
 
-  // --- 2. Load Data ---
+  // load data
   useEffect(() => {
     if (authLoading || hasRunLogic.current) return;
 
@@ -38,21 +38,21 @@ export const useAdminNotifications = () => {
         hasRunLogic.current = true;
         setDataLoading(true);
 
-        // A. Trigger the background sync (Server-Side)
+        // trigger the background sync
         try {
             await fetch('/api/admin/sync-notifications', { method: 'POST' });
         } catch (e) {
             console.error("Background sync failed", e);
         }
 
-        // B. Fetch the fresh data from the database
+        // fetch the fresh data from the database
         const { data } = await supabase
             .from('notifications')
             .select('*')
             .is('user_id', null)
             .order('created_at', { ascending: false });
 
-        // C. Update State
+        // update State
         setAllNotifications(data || []);
         setDataLoading(false);
     };
@@ -60,7 +60,7 @@ export const useAdminNotifications = () => {
     loadData();
   }, [authLoading]);
 
-  // --- 3. Filter Logic ---
+  // filter logic
   useEffect(() => {
     if (filter === 'unread') {
       setFilteredNotifications(allNotifications.filter(n => !n.is_read));
@@ -69,8 +69,7 @@ export const useAdminNotifications = () => {
     }
   }, [filter, allNotifications]);
 
-  // --- Handlers ---
-
+  // handlers
   const handleFilterChange = (_: any, newFilter: NotificationFilterType | null) => {
     if (newFilter) setFilter(newFilter);
   };

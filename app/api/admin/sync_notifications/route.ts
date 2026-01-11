@@ -1,9 +1,7 @@
-// app/api/admin/sync-notifications/route.ts
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import moment from 'moment';
 
-// Define types locally since this runs server-side
 interface DbNotification {
   id: number;
   created_at: string;

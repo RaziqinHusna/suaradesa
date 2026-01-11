@@ -10,7 +10,7 @@ export const DashboardSkeleton: React.FC = () => {
       <Grid size={{ xs: 12, md: 6 }}>
         <Stack spacing={2}>
           
-          {/* 1. KPI Stats Skeleton (4 Cards) */}
+          {/* 1. KPI Stats Skeleton */}
           <Grid container spacing={2}>
             {[1, 2, 3, 4].map((item) => (
               <Grid key={item} size={{ xs: 6 }}>
@@ -45,7 +45,7 @@ export const DashboardSkeleton: React.FC = () => {
         </Stack>
       </Grid>
 
-      {/* === RIGHT COLUMN (Popular List Skeleton) === */}
+      {/* === RIGHT COLUMN === */}
       <Grid size={{ xs: 12, md: 6 }}>
         <Card sx={{ borderRadius: '25px', height: '100%', minHeight: '500px', border: `1px solid ${grey[200]}`, boxShadow: 'none' }}>
           <Box sx={{ px: 3, pt: 3 }}>

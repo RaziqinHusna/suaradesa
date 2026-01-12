@@ -20,22 +20,26 @@ const TechnicianFormDialog: React.FC<Props> = ({
 }) => {
 
   const handleFullNameChange = (value: string) => {
-    if (/^[A-Za-z\s]+$/.test(value) || value === '') {
-      setFormData({ ...formData, tech_name: value });
-    }
+    setFormData({ ...formData, tech_name: value });
   };
 
   const handlePhoneChange = (value: string) => {
-    if (/^(\d{0,3})(-?)(\d{0,7})$/.test(value) || value === '') {
-      setFormData({ ...formData, tech_phone: value });
-    }
+    setFormData({ ...formData, tech_phone: value });
   };
 
   const handleStaffIdChange = (value: string) => {
-    if (/^\d{0,10}$/.test(value)) {
-      setFormData({ ...formData, staff_id: value });
-    }
+    setFormData({ ...formData, staff_id: value });
   };
+
+  const isNameInvalid = formData.tech_name !== '' && !/^[A-Za-z\s]+$/.test(formData.tech_name);
+  const isStaffIdInvalid = formData.staff_id !== '' && !/^\d{1,10}$/.test(formData.staff_id);
+  const isPhoneInvalid = formData.tech_phone !== '' && !/^01\d-\d{7}$/.test(formData.tech_phone);
+
+  // Check if any field is empty
+  const isFormIncomplete = !formData.tech_name || !formData.staff_id || !formData.tech_phone || !formData.specialization;
+  
+  // Combine all errors to decide if we should disable the button
+  const isSaveDisabled = isNameInvalid || isStaffIdInvalid || isPhoneInvalid || isFormIncomplete;
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
@@ -49,20 +53,44 @@ const TechnicianFormDialog: React.FC<Props> = ({
             onImageUpdate={(url) => setFormData(prev => ({ ...prev, tech_image_url: url }))} 
         />
 
-        <TextField label="Full Name" fullWidth margin='normal' size='small' sx={{ ...customTextFieldSx, width: '100%' }}
-            value={formData.tech_name} onChange={(e) => handleFullNameChange(e.target.value)}
-            helperText="Letters and spaces only. No symbols or numbers." error={!/^[A-Za-z\s]*$/.test(formData.tech_name)} />
+        <TextField 
+            label="Full Name" 
+            fullWidth 
+            margin= 'dense' 
+            size='small' 
+            sx={{ ...customTextFieldSx, width: '100%' }}
+            value={formData.tech_name} 
+            onChange={(e) => handleFullNameChange(e.target.value)}
+            helperText={isNameInvalid ? "Letters and spaces only." : " "} // Show specific error message
+            error={isNameInvalid} 
+        />
         
-        <TextField label="Staff ID" fullWidth margin='normal' size='small' sx={{ ...customTextFieldSx, width: '100%' }}
-            value={formData.staff_id} onChange={(e) => handleStaffIdChange(e.target.value)}
-            helperText="Numbers only, max 10 digits." error={!!(formData.staff_id && !/^\d{1,10}$/.test(formData.staff_id))}
-            disabled={isEditMode} />
+        <TextField 
+            label="Staff ID" 
+            fullWidth 
+            margin='none'
+            size='small' 
+            sx={{ ...customTextFieldSx, width: '100%' }}
+            value={formData.staff_id} 
+            onChange={(e) => handleStaffIdChange(e.target.value)}
+            helperText={isStaffIdInvalid ? "Numbers only, max 10 digits." : " "}
+            error={isStaffIdInvalid}
+            disabled={isEditMode} 
+        />
         
-        <TextField label="Phone Number" fullWidth margin='normal' size='small' sx={{ ...customTextFieldSx, width: '100%' }}
-            value={formData.tech_phone} onChange={(e) => handlePhoneChange(e.target.value)}
-            helperText="Format: 01X-XXXXXXX (e.g., 012-3456789)" error={!!(formData.tech_phone && !/^01\d-\d{7}$/.test(formData.tech_phone))} />
-        
-        <TextField select label="Specialization" fullWidth margin='normal' size='small' sx={{ ...customTextFieldSx, width: '100%' }}
+        <TextField 
+            label="Phone Number" 
+            fullWidth 
+            margin='none' 
+            size='small' 
+            sx={{ ...customTextFieldSx, width: '100%' }}
+            value={formData.tech_phone} 
+            onChange={(e) => handlePhoneChange(e.target.value)}
+            helperText={isPhoneInvalid ? "Format: 01X-XXXXXXX" : " "}
+            error={isPhoneInvalid} 
+        />
+
+        <TextField select label="Specialization" fullWidth margin='none' size='small' sx={{ ...customTextFieldSx, width: '100%' }}
             value={formData.specialization} onChange={(e) => setFormData({ ...formData, specialization: e.target.value })}>
             {specializationOptions.slice(1).map((option) => (<MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>))}
         </TextField>
@@ -75,7 +103,7 @@ const TechnicianFormDialog: React.FC<Props> = ({
             Delete
             </Button>
         )}
-        <Button onClick={onSave} variant="contained" sx={{ bgcolor: '#491d74', borderRadius: '50px', textTransform: 'none' }}>{isEditMode ? 'Save' : 'Add'}</Button>
+        <Button onClick={onSave} variant="contained" disabled={isSaveDisabled}sx={{ bgcolor: '#491d74', borderRadius: '50px', textTransform: 'none' }}>{isEditMode ? 'Save' : 'Add'}</Button>
         </DialogActions>
     </Dialog>
   );

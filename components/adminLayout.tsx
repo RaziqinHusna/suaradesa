@@ -22,6 +22,9 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   const [isMobile, setIsMobile] = useState(false);
   const [isVerySmallScreen, setIsVerySmallScreen] = useState(false);
   
+  // --- Notification State (NEW) ---
+  const [unreadCount, setUnreadCount] = useState(0);
+
   // --- Profile Menu State ---
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [menuMode, setMenuMode] = useState<'main' | 'password'>('main');
@@ -38,6 +41,34 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   const toggleSidebar = () => {
     setSidebarOpen(prev => !prev);
   };
+
+  // --- FETCH & LISTEN FOR NOTIFICATIONS ---
+  useEffect(() => {
+    const fetchUnread = async () => {
+      const { count } = await supabase
+        .from('notifications')
+        .select('*', { count: 'exact', head: true })
+        .eq('is_read', false)
+        .is('user_id', null); 
+      
+      setUnreadCount(count || 0);
+    };
+
+    fetchUnread();
+
+    const channel = supabase
+      .channel('admin-badge-layout')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'notifications' },
+        () => fetchUnread()
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
 
   // --- IDLE TIMEOUT LOGIC WITH MODAL WARNING ---
     useEffect(() => {
@@ -190,13 +221,29 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
             </div>
           )}
           
-          <FaBell 
-            size={26} 
-            style={{ cursor: 'pointer', color: hoveredIcon === 'bell' ? '#ccc' : 'white' }} 
+          {/* --- BELL ICON --- */}
+          <div 
+            style={{ position: 'relative', cursor: 'pointer' }}
+            onClick={() => router.push('/adminNotification')}
             onMouseEnter={() => setHoveredIcon('bell')}
             onMouseLeave={() => setHoveredIcon(null)}
-            onClick={() => router.push('/adminNotification')} 
-          />
+          >
+            <FaBell 
+              size={26} 
+              style={{ color: hoveredIcon === 'bell' ? '#ccc' : 'white' }} 
+            />
+            {unreadCount > 0 && (
+              <div style={{
+                position: 'absolute', top: -5, right: -5,
+                backgroundColor: '#ef4444', color: 'white',
+                borderRadius: '50%', width: '18px', height: '18px',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: '10px', fontWeight: 'bold', border: '2px solid #491d74'
+              }}>
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </div>
+            )}
+          </div>
           
           {/* --- PROFILE ICON & POPUP --- */}
           <div style={{ position: 'relative' }} ref={profileMenuRef}>

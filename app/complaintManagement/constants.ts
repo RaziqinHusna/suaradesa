@@ -31,6 +31,9 @@ export const statusOptions = [
   { value: 'In Progress', label: 'In Progress' },
   { value: 'Request to Close Case', label: 'Request to Close Case' },
   { value: 'Stuck', label: 'Stuck' },
+  { value: 'Closed Case', label: 'Closed Case' },
 ];
 
-export const dialogStatusOptions = statusOptions.filter(opt => opt.value !== 'all');
+export const dialogStatusOptions = statusOptions.filter(opt => 
+  opt.value !== 'all' && opt.value !== 'Closed Case'
+);

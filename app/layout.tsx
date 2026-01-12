@@ -16,6 +16,9 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "SuaraDesa",
   description: "USM Hostel Complaint WebApp",
+  icons: {
+    icon: '/icon_resize.png', 
+  },
 };
 
 export default function RootLayout({
@@ -25,10 +28,6 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <head>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto&display=swap" />
-        <link rel="icon" href="/icon_resize.png"/>
-      </head>
       <body style={{ fontFamily: "'Roboto', sans-serif" }}>
         {children}
       </body>

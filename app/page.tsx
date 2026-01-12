@@ -54,7 +54,7 @@ export default function SignIn() {
 
   // --- Validation Helpers ---
   const isEmailValid = (emailStr: string) => /^[A-Za-z0-9._%+-]+@(student\.)?usm\.my$/.test(emailStr);
-
+  
   const validateInputs = () => {
     let isValid = true;
     setEmailError(null);

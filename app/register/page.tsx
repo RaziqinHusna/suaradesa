@@ -67,8 +67,8 @@ export default function Register() {
       setEmailError("❌ USM Email cannot be empty."); 
       return false; 
     }
-    if (!/^[A-Za-z0-9._%+-]+@student\.usm\.my$/.test(email)) { 
-      setEmailError("❌ Please enter a valid USM student email (name@student.usm.my)"); 
+    if (!/^[A-Za-z0-9._%+-]+@(student\.)?usm\.my$/.test(email)) { 
+      setEmailError("❌ Please enter a valid USM email (e.g., name@student.usm.my or name@usm.my)"); 
       return false; 
     }
     setEmailError(null); 

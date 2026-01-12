@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from 'react'; 
+import React, { useState, useEffect, useCallback, Suspense } from 'react'; 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Box, TextField, MenuItem, Button, IconButton, Tooltip, CircularProgress, Typography, ToggleButtonGroup, ToggleButton, InputAdornment } from '@mui/material'; 
 import { FaSearch, FaUndo, FaFilter } from 'react-icons/fa';
@@ -17,7 +17,7 @@ import { FilterDialog } from './components/FilterDialog';
 
 export const dynamic = "force-dynamic";
 
-const ComplaintManagementPage: React.FC = () => {
+const ComplaintManagementContent: React.FC = () => {
   const router = useRouter(); 
   const searchParams = useSearchParams();
 
@@ -263,6 +263,20 @@ const ComplaintManagementPage: React.FC = () => {
 
       </Box>
     </AdminLayout>
+  );
+};
+
+const ComplaintManagementPage: React.FC = () => {
+  return (
+    // The Suspense fallback shows a loading spinner while Vercel waits for URL params
+    <Suspense fallback={
+      <Box sx={{ display: 'flex', height: '100vh', justifyContent: 'center', alignItems: 'center', flexDirection: 'column' }}>
+        <CircularProgress sx={{ color: VAR_PURPLE, mb: 2 }} />
+        <Typography sx={{ color: VAR_PURPLE, fontWeight: 'bold' }}>Loading Complaints...</Typography>
+      </Box>
+    }>
+      <ComplaintManagementContent />
+    </Suspense>
   );
 };
 

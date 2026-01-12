@@ -1,12 +1,15 @@
 "use client";
 
+import { useRouter } from 'next/navigation'; // Added for redirection
 import React, { useState, useEffect } from 'react';
+import { supabase } from '../../lib/supabaseClient'; // Added for session check
 import StudentLayout from '../../components/studentLayout'; // Ensure path is correct
 import DashboardFilters from './components/DashboardFilters';
 import ComplaintCard from './components/ComplaintCard';
 import { useDashboardData } from './useDashboardData';
 
 const DashboardPage: React.FC = () => {
+  const router = useRouter(); // Initialize router
   const { 
     loading, processedComplaints, 
     searchTerm, setSearchTerm, 
@@ -16,6 +19,30 @@ const DashboardPage: React.FC = () => {
   } = useDashboardData();
 
   const [isMobile, setIsMobile] = useState(false);
+  const [isAuthorized, setIsAuthorized] = useState(false); // State to prevent UI flicker
+
+  // --- SECURITY GUARD: PREVENT ADMIN FROM ACCESSING STUDENT DASHBOARD ---
+  useEffect(() => {
+    const checkAccess = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        router.replace("/");
+        return;
+      }
+
+      const role = session.user.user_metadata?.role;
+      if (role === "admin") {
+        router.replace("/adminDashboard");
+        return;
+      }
+
+      // If they are not an admin, authorize them to see the content
+      setIsAuthorized(true);
+    };
+
+    checkAccess();
+  }, [router]);
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
@@ -24,7 +51,8 @@ const DashboardPage: React.FC = () => {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  if (loading) return <div className="flex h-screen items-center justify-center">Loading...</div>;
+  // Check both the data loading state AND the security authorization state
+  if (!isAuthorized || loading) return <div className="flex h-screen items-center justify-center">Loading...</div>;
 
   return (
     <StudentLayout>

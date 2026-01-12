@@ -86,7 +86,9 @@ export const useDashboardData = () => {
   // 4. Processed List (Filtered & Sorted)
   const processedComplaints = useMemo(() => {
     let result = complaints.filter(c => {
-      const matchesSearch = c.complaint_title.toLowerCase().includes(searchTerm.toLowerCase()) || c.complaint_desc.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesSearch = 
+        (c.complaint_title || "").toLowerCase().includes(searchTerm.toLowerCase()) || 
+        (c.complaint_desc || "").toLowerCase().includes(searchTerm.toLowerCase());
       const matchesCategory = filterCategory === 'All' || c.complaint_category === filterCategory;
       return matchesSearch && matchesCategory;
     });

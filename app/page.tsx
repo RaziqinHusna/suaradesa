@@ -1,32 +1,44 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import { supabase } from "@/lib/supabaseClient";
+import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import {
+  Box,
+  Typography,
+  TextField,
+  Button,
+  Alert,
+  Paper,
+  Container,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+} from "@mui/material";
+import { supabase } from "@/lib/supabaseClient";
 
+// Theme Constants
 const PURPLE = '#491d74';
 const DARKER_PURPLE = '#371554';
 
 export default function SignIn() {
   const router = useRouter();
+
+  // --- Form States ---
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  
   const [emailError, setEmailError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [generalMessage, setGeneralMessage] = useState<string | null>(null);
-  const [isButtonHovered, setIsButtonHovered] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Modal State
+  // --- Modal State ---
   const [showResetModal, setShowResetModal] = useState(false);
   const [resetLoading, setResetLoading] = useState(false);
 
-  // Helper for Email Validation
-  const isEmailValid = (emailStr: string) => {
-    const emailRegex = /^[A-Za-z0-9._%+-]+@student\.usm\.my$/;
-    return emailRegex.test(emailStr);
-  };
+  // --- Validation Helpers ---
+  const isEmailValid = (emailStr: string) => /^[A-Za-z0-9._%+-]+@student\.usm\.my$/.test(emailStr);
 
   const validateInputs = () => {
     let isValid = true;
@@ -34,29 +46,25 @@ export default function SignIn() {
     setPasswordError(null);
 
     if (!email) {
-      setEmailError("❌ USM Email cannot be empty.");
+      setEmailError("USM Email cannot be empty.");
       isValid = false;
     } else if (!isEmailValid(email)) {
-      setEmailError("❌ Please use a valid USM student email.");
+      setEmailError("Please use a valid USM student email.");
       isValid = false;
     }
-    
+
     if (!password || password.trim() === "") {
-      setPasswordError("❌ Password cannot be empty.");
+      setPasswordError("Password cannot be empty.");
       isValid = false;
     }
     return isValid;
   };
 
-  // NEW: Logic to open modal only if email is filled correctly
+  // --- Event Handlers ---
   const handleOpenResetModal = () => {
     setEmailError(null);
-    if (!email) {
-      setEmailError("❌ Please enter your USM email first.");
-      return;
-    }
-    if (!isEmailValid(email)) {
-      setEmailError("❌ Please enter a valid USM student email to reset.");
+    if (!email || !isEmailValid(email)) {
+      setEmailError("Please enter a valid USM email first to reset password.");
       return;
     }
     setShowResetModal(true);
@@ -82,142 +90,173 @@ export default function SignIn() {
     setGeneralMessage(null);
     if (!validateInputs()) return;
 
+    setIsSubmitting(true);
     try {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) {
         setGeneralMessage(`❌ ${error.message}`);
         return;
       }
-      const role = data.user?.user_metadata?.role || "Student"; 
+      
+      const role = data.user?.user_metadata?.role || "Student";
       setGeneralMessage("✅ Sign-in successful! Redirecting...");
       setTimeout(() => {
         router.push(role === "admin" ? "/adminDashboard" : "/dashboard");
       }, 1500);
-    } catch (error) {
+    } catch (err) {
       setGeneralMessage("❌ An unexpected error occurred.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
-  const getInputStyle = (fieldError: string | null) => {
-    return `p-2 border rounded-full focus:outline-none focus:ring-2 transition-colors duration-200 ${
-      fieldError ? "border-red-500 focus:ring-red-500" : "border-gray-300 focus:ring-[#491d74] hover:border-black"
-    }`;
-  };
-
-  const buttonStyle: React.CSSProperties = {
-    backgroundColor: isButtonHovered ? DARKER_PURPLE : PURPLE,
-    color: 'white',
-    padding: '12px',
-    width: '100%',
-    borderRadius: '50px',
-    fontWeight: 'bold',
-    cursor: 'pointer',
-    border: 'none',
-    marginTop: '10px',
-    transition: 'background-color 0.2s, box-shadow 0.2s',
-  };
-
   return (
-    <>
-      <header className="w-full p-4 bg-[#491d74] flex items-center justify-between">
-        <img src="/logobw.png" alt="Logo" className="h-8 w-auto" />
-        <img src="/usm_logo.png" alt="USM Logo" className="h-9 w-auto" />
-      </header>
+    <Box sx={{ minHeight: '100vh', bgcolor: '#f3eef8', display: 'flex', flexDirection: 'column' }}>
+      {/* Header Bar */}
+      <Box sx={{ p: 2, bgcolor: PURPLE, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <img src="/logobw.png" alt="Logo" style={{ height: '32px' }} />
+        <img src="/usm_logo.png" alt="USM Logo" style={{ height: '36px' }} />
+      </Box>
 
-      <div className="flex flex-col min-h-screen items-center justify-center bg-[#f3eef8] px-4">
-        <div className="bg-white rounded-2xl shadow-md w-[500px] max-w-lg">
-          <div className="bg-[#491d74] text-white flex items-center justify-center py-4 rounded-t-2xl">
-            <h1 className="text-lg font-semibold">Sign In</h1>
-          </div>
+      {/* Centered Login Card */}
+      <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2 }}>
+        <Container maxWidth="sm">
+          <Paper elevation={3} sx={{ borderRadius: '24px', overflow: 'hidden' }}>
+            <Box sx={{ bgcolor: PURPLE, color: 'white', py: 2, textAlign: 'center' }}>
+              <Typography variant="h6" fontWeight="bold">Sign In</Typography>
+            </Box>
 
-          <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-4">
-            {generalMessage && (
-              <p className={`text-center text-sm font-medium p-2 rounded ${
-                generalMessage.includes("✅") ? "text-green-700 bg-green-100 border border-green-300" : "text-red-700 bg-red-100 border border-red-300"
-              }`}>
-                {generalMessage} 
-              </p>
-            )}
+            <Box component="form" onSubmit={handleSubmit} noValidate sx={{ p: 4, display: 'flex', flexDirection: 'column', gap: 2 }}>
+              {generalMessage && (
+                <Alert 
+                  severity={generalMessage.includes("✅") ? "success" : "error"} 
+                  sx={{ borderRadius: '12px', mb: 1 }}
+                >
+                  {generalMessage}
+                </Alert>
+              )}
 
-            <div className="flex flex-col text-sm">
-              <label className="mb-1 font-medium text-gray-700">USM Email</label>
-              <input
-                type="email"
-                placeholder="abc@student.usm.my"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className={getInputStyle(emailError)}
-              />
-              {emailError && <p className="text-xs text-red-500 mt-1 ml-3 font-medium">{emailError.replace("❌ ", "")}</p>}
-            </div>
+              {/* Email Field */}
+              <Box>
+                <Typography variant="body2" sx={{ mb: 0.5, fontWeight: 500, color: '#374151' }}>USM Email</Typography>
+                <TextField 
+                  fullWidth placeholder="abc@student.usm.my"
+                  value={email} onChange={(e) => setEmail(e.target.value)}
+                  sx={getDynamicStyle(emailError)}
+                />
+                {emailError && <Typography sx={errorTextStyle}>{emailError}</Typography>}
+              </Box>
 
-            <div className="flex flex-col text-sm">
-              <label className="mb-1 font-medium text-gray-700">Password</label>
-              <input
-                type="password"
-                placeholder="Enter your password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className={getInputStyle(passwordError)}
-              />
-              {passwordError && <p className="text-xs text-red-500 mt-1 ml-3 font-medium">{passwordError.replace("❌ ", "")}</p>}
-            </div>
+              {/* Password Field */}
+              <Box>
+                <Typography variant="body2" sx={{ mb: 0.5, fontWeight: 500, color: '#374151' }}>Password</Typography>
+                <TextField 
+                  fullWidth type="password" placeholder="Enter your password"
+                  value={password} onChange={(e) => setPassword(e.target.value)}
+                  sx={getDynamicStyle(passwordError)}
+                />
+                {passwordError && <Typography sx={errorTextStyle}>{passwordError}</Typography>}
+              </Box>
 
-            <div className="text-right">
-              <button 
-                type="button"
-                onClick={handleOpenResetModal}
-                className="text-xs text-[#491d74] hover:underline font-medium"
+              {/* Forgot Password Link */}
+              <Box sx={{ textAlign: 'right' }}>
+                <Typography 
+                  variant="caption" 
+                  onClick={handleOpenResetModal}
+                  sx={{ color: PURPLE, cursor: 'pointer', fontWeight: 'bold', '&:hover': { textDecoration: 'underline' } }}
+                >
+                  Forgot Password?
+                </Typography>
+              </Box>
+
+              <Button
+                type="submit" fullWidth variant="contained"
+                disabled={isSubmitting}
+                sx={submitBtnStyles}
               >
-                Forgot Password?
-              </button>
-            </div>
+                {isSubmitting ? "Signing In..." : "Sign In"}
+              </Button>
 
-            <button
-              type="submit"
-              style={buttonStyle}
-              onMouseEnter={() => setIsButtonHovered(true)}
-              onMouseLeave={() => setIsButtonHovered(false)}
-            >
-              Sign In
-            </button>
+              <Typography variant="body2" textAlign="center" sx={{ mt: 1 }}>
+                Haven't got an account?{" "}
+                <Link href="/register" style={{ color: PURPLE, textDecoration: 'none', fontWeight: 'bold' }}>
+                  Register Here
+                </Link>
+              </Typography>
+            </Box>
+          </Paper>
+        </Container>
+      </Box>
 
-            <p className="text-center text-sm mt-2 text-gray-600">
-              Haven't got an account?{" "}
-              <Link href="/register" className="text-[#491d74] hover:underline">
-                Register Here
-              </Link>
-            </p>
-          </form>
-        </div>
-      </div>
-
-      {/* Confirmation Modal with Blur */}
-      {showResetModal && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 px-4">
-          <div className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl scale-100 animate-in fade-in zoom-in duration-200">
-            <h2 className="text-lg font-bold text-[#491d74] mb-2">Reset Password?</h2>
-            <p className="text-sm text-gray-600 mb-6">
-              A password reset link will be sent to <span className="font-semibold">{email}</span>. Do you wish to proceed?
-            </p>
-            <div className="flex gap-3">
-              <button
-                onClick={() => setShowResetModal(false)}
-                className="flex-1 py-2 border border-gray-300 rounded-full text-sm font-semibold hover:bg-gray-50 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleForgotPassword}
-                disabled={resetLoading}
-                className="flex-1 py-2 bg-[#491d74] text-white rounded-full text-sm font-semibold hover:bg-[#371554] transition-colors"
-              >
-                {resetLoading ? "Sending..." : "Yes, Send"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </>
+      {/* Password Reset Confirmation Modal */}
+      <Dialog 
+        open={showResetModal} 
+        onClose={() => setShowResetModal(false)}
+        PaperProps={{ sx: { borderRadius: '20px', p: 1 } }}
+      >
+        <DialogTitle sx={{ fontWeight: 'bold', color: PURPLE }}>Reset Password?</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary">
+            A password reset link will be sent to <b>{email}</b>. Do you wish to proceed?
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ p: 2, gap: 1 }}>
+          <Button 
+            onClick={() => setShowResetModal(false)} 
+            sx={{ borderRadius: '50px', textTransform: 'none', color: 'gray' }}
+          >
+            Cancel
+          </Button>
+          <Button 
+            onClick={handleForgotPassword} 
+            variant="contained" 
+            disabled={resetLoading}
+            sx={{ borderRadius: '50px', textTransform: 'none', bgcolor: PURPLE, '&:hover': { bgcolor: DARKER_PURPLE } }}
+          >
+            {resetLoading ? "Sending..." : "Yes, Send"}
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </Box>
   );
 }
+
+// --- Shared Styles ---
+
+const inputStyles = {
+  '& .MuiOutlinedInput-root': {
+    borderRadius: '50px',
+    fontSize: '0.875rem',
+    bgcolor: 'white',
+    '& input': { padding: '10px 14px' },
+    '&.Mui-focused fieldset': { borderColor: PURPLE, borderWidth: '2px' },
+  },
+};
+
+const getDynamicStyle = (hasError: any) => ({
+  ...inputStyles,
+  '& .MuiOutlinedInput-notchedOutline': {
+    borderColor: hasError ? '#ef4444' : 'rgba(0, 0, 0, 0.23)',
+  },
+  '&:hover .MuiOutlinedInput-notchedOutline': {
+    borderColor: hasError ? '#ef4444' : 'black',
+  }
+});
+
+const errorTextStyle = {
+  fontSize: '0.75rem',
+  color: '#ef4444',
+  mt: 0.5,
+  ml: 2,
+  fontWeight: 500
+};
+
+const submitBtnStyles = {
+  bgcolor: PURPLE,
+  py: 1.5,
+  borderRadius: '50px',
+  fontWeight: 'bold',
+  textTransform: 'none',
+  '&:hover': { bgcolor: DARKER_PURPLE },
+  '&.Mui-disabled': { bgcolor: '#ccc' }
+};

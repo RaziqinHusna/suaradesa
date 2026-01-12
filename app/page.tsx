@@ -37,6 +37,21 @@ export default function SignIn() {
   const [showResetModal, setShowResetModal] = useState(false);
   const [resetLoading, setResetLoading] = useState(false);
 
+   // --- AUTO-LOGOUT ON BACK NAVIGATION ---
+  // This effect runs whenever the user lands on the Sign In page.
+  useEffect(() => {
+    const clearSessionIfPresent = async () => {
+      const { data } = await supabase.auth.getSession();
+      if (data.session) {
+        await supabase.auth.signOut();
+        // Force a router refresh to clear any cached user state
+        router.refresh();
+      }
+    };
+    clearSessionIfPresent();
+  }, [router]);
+
+
   // --- Validation Helpers ---
   const isEmailValid = (emailStr: string) => /^[A-Za-z0-9._%+-]+@student\.usm\.my$/.test(emailStr);
 

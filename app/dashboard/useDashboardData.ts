@@ -100,6 +100,7 @@ export const useDashboardData = () => {
     });
   }, [complaints, searchTerm, filterCategory, sortOrder]);
 
+  
   return {
     loading,
     processedComplaints,

@@ -148,6 +148,37 @@ const ComplaintManagementContent: React.FC = () => {
     setDetailsLoading(false);
   };
 
+  // --- 5. DEEP LINK LISTENER ---
+  useEffect(() => {
+    const searchId = searchParams.get('search');
+    
+    if (searchId && allComplaints.length > 0) {
+      const id = Number(searchId);
+      const targetComplaint = allComplaints.find(c => c.complaint_id === id);
+      
+      if (targetComplaint) {
+        if (!isDialogOpen || selectedComplaint?.complaint_id !== id) {
+           handleOpenDialog(targetComplaint);
+        }
+      }
+    }
+  }, [searchParams, allComplaints]); 
+
+  // --- 6. STATUS FILTER LISTENER ---
+  useEffect(() => {
+    const statusParam = searchParams.get('status');
+    
+    if (statusParam) {
+      const decodedStatus = decodeURIComponent(statusParam);
+    
+      const isValidStatus = statusOptions.some(opt => opt.value === decodedStatus);
+    
+      if (isValidStatus) {
+        setFilterStatus(decodedStatus);
+      }
+    }
+  }, [searchParams]);
+
   const handleUpdateComplaint = async (techId: string, status: string, reason: string) => {
     if (!selectedComplaint) return;
     const updateData = { technician_id: techId || null, complaint_status: status, complaint_reason_stuck: status === 'Stuck' ? reason : null };

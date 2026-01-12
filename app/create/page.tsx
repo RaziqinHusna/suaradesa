@@ -126,7 +126,7 @@ const CreatePage = () => {
           complaint_category: formData.category,
           complaint_is_private: formData.visibility === 'TRUE',
           user_uuid: session.user.id,
-          complaint_status: 'Pending',
+          complaint_status: 'Case Submitted',
           vote_count: 0, 
           complaint_media_url: publicImageUrl
         }]);

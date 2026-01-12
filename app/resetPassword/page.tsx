@@ -1,136 +1,209 @@
 "use client";
 
-import React, { useState } from 'react';
-import { supabase } from '@/lib/supabaseClient';
-import { useRouter } from 'next/navigation';
+import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { 
+  Box, 
+  Typography, 
+  TextField, 
+  Button, 
+  Alert, 
+  Paper, 
+  Container 
+} from "@mui/material";
+import { supabase } from "@/lib/supabaseClient";
 
+// Theme Constants
 const PURPLE = '#491d74';
 const DARKER_PURPLE = '#371554';
 
 export default function ResetPasswordPage() {
+  const router = useRouter();
+
+  // --- States ---
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState<{ text: string, type: 'error' | 'success' } | null>(null);
-  const [isButtonHovered, setIsButtonHovered] = useState(false);
   
-  const router = useRouter();
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
+  const [generalMessage, setGeneralMessage] = useState<{ text: string, type: 'error' | 'success' } | null>(null);
+
+  // --- Validation Logic ---
+  const validatePassword = () => {
+    if (!newPassword) {
+      setPasswordError("❌ New Password cannot be empty.");
+      return false;
+    }
+    if (newPassword.length < 6) {
+      setPasswordError("❌ Password must be at least 6 characters.");
+      return false;
+    }
+    setPasswordError(null);
+    return true;
+  };
+
+  const validateConfirm = () => {
+    if (newPassword !== confirmPassword) {
+      setConfirmError("❌ Passwords do not match.");
+      return false;
+    }
+    setConfirmError(null);
+    return true;
+  };
 
   const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    setMessage(null);
+    setGeneralMessage(null);
 
-    if (newPassword !== confirmPassword) {
-      setMessage({ text: "❌ Passwords do not match.", type: 'error' });
-      return;
-    }
+    const isPassValid = validatePassword();
+    const isConfirmValid = validateConfirm();
 
-    if (newPassword.length < 6) {
-      setMessage({ text: "❌ Password must be at least 6 characters.", type: 'error' });
-      return;
-    }
+    if (!isPassValid || !isConfirmValid) return;
 
     setLoading(true);
+    try {
+      const { error } = await supabase.auth.updateUser({
+        password: newPassword
+      });
 
-    const { error } = await supabase.auth.updateUser({
-      password: newPassword
-    });
-
-    if (error) {
-      setMessage({ text: `❌ ${error.message}`, type: 'error' });
-    } else {
-      setMessage({ text: "✅ Password updated! Redirecting to login...", type: 'success' });
-      setTimeout(() => {
-        router.push('/');
-      }, 2000);
+      if (error) {
+        setGeneralMessage({ text: `❌ ${error.message}`, type: 'error' });
+      } else {
+        setGeneralMessage({ text: "✅ Password updated! Redirecting to login...", type: 'success' });
+        setTimeout(() => router.push('/'), 2000);
+      }
+    } catch (err) {
+      setGeneralMessage({ text: "❌ An unexpected error occurred.", type: 'error' });
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
-  const buttonStyle: React.CSSProperties = {
-    backgroundColor: isButtonHovered ? DARKER_PURPLE : PURPLE,
-    color: 'white',
-    padding: '12px',
-    width: '100%',
-    borderRadius: '50px',
-    fontWeight: 'bold',
-    cursor: 'pointer',
-    border: 'none',
-    marginTop: '10px',
-    transition: 'background-color 0.2s, box-shadow 0.2s',
-    opacity: loading ? 0.7 : 1
-  };
-
-  const inputStyle = `p-2 border rounded-full border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#491d74] hover:border-black transition-colors duration-200`;
+  // Helper for dynamic border colors
+  const getDynamicStyle = (hasError: any) => ({
+    ...inputStyles,
+    '& .MuiOutlinedInput-notchedOutline': {
+      borderColor: hasError ? '#ef4444' : 'rgba(0, 0, 0, 0.23)',
+    },
+    '&:hover .MuiOutlinedInput-notchedOutline': {
+      borderColor: hasError ? '#ef4444' : 'black',
+    }
+  });
 
   return (
-    <>
-      <header className="w-full p-4 bg-[#491d74] flex items-center justify-between">
-        <img src="/logobw.png" alt="Logo" className="h-8 w-auto" />
-        <img src="/usm_logo.png" alt="USM Logo" className="h-9 w-auto" />
-      </header>
+    <Box sx={{ minHeight: '100vh', bgcolor: '#f3eef8', display: 'flex', flexDirection: 'column' }}>
+      {/* Header Bar */}
+      <Box sx={{ p: 2, bgcolor: PURPLE, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <img src="/logobw.png" alt="Logo" style={{ height: '32px' }} />
+        <img src="/usm_logo.png" alt="USM Logo" style={{ height: '36px' }} />
+      </Box>
 
-      <div className="flex flex-col min-h-screen items-center justify-center bg-[#f3eef8] px-4">
-        <div className="bg-white rounded-2xl shadow-md w-[500px] max-w-lg">
-          <div className="bg-[#491d74] text-white flex items-center justify-center py-4 rounded-t-2xl">
-            <h1 className="text-[16px] font-semibold">Set New Password</h1>
-          </div>
+      {/* Centering Wrapper */}
+      <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2 }}>
+        <Container maxWidth="sm">
+          <Paper elevation={3} sx={{ borderRadius: '24px', overflow: 'hidden' }}>
+            {/* Form Title */}
+            <Box sx={{ bgcolor: PURPLE, color: 'white', py: 2, textAlign: 'center' }}>
+              <Typography variant="h6" fontWeight="bold">Set New Password</Typography>
+            </Box>
 
-          <form onSubmit={handleUpdatePassword} className="p-6 flex flex-col gap-4">
-            {message && (
-              <p className={`text-center text-sm font-medium p-2 rounded ${
-                message.type === 'success' 
-                  ? "text-green-700 bg-green-100 border border-green-300" 
-                  : "text-red-700 bg-red-100 border border-red-300"
-              }`}>
-                {message.text}
-              </p>
-            )}
+            <Box component="form" onSubmit={handleUpdatePassword} noValidate sx={{ p: 4, display: 'flex', flexDirection: 'column', gap: 2 }}>
+              {generalMessage && (
+                <Alert 
+                  severity={generalMessage.type} 
+                  sx={{ borderRadius: '12px', mb: 1 }}
+                >
+                  {generalMessage.text}
+                </Alert>
+              )}
 
-            <div className="flex flex-col text-sm">
-              <label className="mb-1 font-medium text-gray-700">New Password</label>
-              <input
-                type="password"
-                placeholder="Minimum 6 characters"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                className={inputStyle}
-                required
-              />
-            </div>
+              {/* New Password */}
+              <Box>
+                <Typography variant="body2" sx={{ mb: 0.5, fontWeight: 500, color: '#374151' }}>New Password</Typography>
+                <TextField 
+                  fullWidth 
+                  type="password"
+                  placeholder="Minimum 6 characters"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  onBlur={validatePassword}
+                  sx={getDynamicStyle(passwordError)}
+                />
+                {passwordError && <Typography sx={errorTextStyle}>{passwordError.replace("❌ ", "")}</Typography>}
+              </Box>
 
-            <div className="flex flex-col text-sm">
-              <label className="mb-1 font-medium text-gray-700">Confirm Password</label>
-              <input
-                type="password"
-                placeholder="Repeat your new password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                className={inputStyle}
-                required
-              />
-            </div>
+              {/* Confirm Password */}
+              <Box>
+                <Typography variant="body2" sx={{ mb: 0.5, fontWeight: 500, color: '#374151' }}>Confirm Password</Typography>
+                <TextField 
+                  fullWidth 
+                  type="password"
+                  placeholder="Repeat your new password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  onBlur={validateConfirm}
+                  sx={getDynamicStyle(confirmError)}
+                />
+                {confirmError && <Typography sx={errorTextStyle}>{confirmError.replace("❌ ", "")}</Typography>}
+              </Box>
 
-            <button
-              type="submit"
-              disabled={loading}
-              style={buttonStyle}
-              onMouseEnter={() => setIsButtonHovered(true)}
-              onMouseLeave={() => setIsButtonHovered(false)}
-            >
-              {loading ? "Updating..." : "Update Password"}
-            </button>
+              <Button
+                type="submit" 
+                fullWidth 
+                variant="contained"
+                disabled={loading}
+                sx={submitBtnStyles}
+              >
+                {loading ? "Updating..." : "Update Password"}
+              </Button>
 
-            <p className="text-center text-sm mt-2 text-gray-600">
-              Back to{" "}
-              <Link href="/" className="text-[#491d74] hover:underline">
-                Sign In
-              </Link>
-            </p>
-          </form>
-        </div>
-      </div>
-    </>
+              <Typography variant="body2" textAlign="center" sx={{ mt: 1 }}>
+                Back to{" "}
+                <Link href="/" style={{ color: PURPLE, textDecoration: 'none', fontWeight: 'bold' }}>
+                  Sign In
+                </Link>
+              </Typography>
+            </Box>
+          </Paper>
+        </Container>
+      </Box>
+    </Box>
   );
 }
+
+// --- Styles ---
+
+const inputStyles = {
+  '& .MuiOutlinedInput-root': {
+    borderRadius: '50px',
+    fontSize: '0.875rem',
+    bgcolor: 'white',
+    '& input': {
+      padding: '10px 14px', 
+    },
+    '&.Mui-focused fieldset': { 
+      borderColor: PURPLE, 
+      borderWidth: '2px' 
+    },
+  },
+};
+
+const errorTextStyle = {
+  fontSize: '0.75rem',
+  color: '#ef4444',
+  mt: 0.5,
+  ml: 2
+};
+
+const submitBtnStyles = {
+  bgcolor: PURPLE,
+  py: 1.5,
+  borderRadius: '50px',
+  fontWeight: 'bold',
+  textTransform: 'none',
+  mt: 1,
+  '&:hover': { bgcolor: DARKER_PURPLE },
+  '&.Mui-disabled': { bgcolor: '#ccc' }
+};

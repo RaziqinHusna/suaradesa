@@ -1,6 +1,8 @@
 "use client";
 
-import React from 'react';
+import React, { useEffect, useState } from 'react'; // Added useEffect and useState
+import { useRouter } from 'next/navigation'; // Added useRouter
+import { supabase } from '@/lib/supabaseClient'; // Added supabase import
 import { Box, List, CircularProgress, Typography } from '@mui/material';
 import { grey } from '@mui/material/colors';
 import { FaBell } from 'react-icons/fa';
@@ -16,6 +18,9 @@ import NotificationFilter from '../adminNotification/components/NotificationFilt
 import StudentNotificationItem from './components/StudentNotificationItem';
 
 const NotificationPage: React.FC = () => {
+  const router = useRouter();
+  const [isAuthorized, setIsAuthorized] = useState(false);
+
   const { 
     loading, 
     filteredNotifications, 
@@ -25,6 +30,37 @@ const NotificationPage: React.FC = () => {
     markAsRead, 
     markAllRead 
   } = useStudentNotifications();
+
+  // --- SECURITY GUARD: PREVENT ADMIN ACCESS ---
+  useEffect(() => {
+    const checkAccess = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        router.replace("/");
+        return;
+      }
+
+      const role = session.user.user_metadata?.role;
+      if (role === 'admin') {
+        router.replace("/adminDashboard");
+        return;
+      }
+
+      setIsAuthorized(true);
+    };
+
+    checkAccess();
+  }, [router]);
+
+  // If not authorized yet, show a clean loading state to prevent UI flicker
+  if (!isAuthorized) {
+    return (
+      <Box sx={{ display: 'flex', height: '100vh', justifyContent: 'center', alignItems: 'center' }}>
+        <CircularProgress sx={{ color: '#491d74' }} />
+      </Box>
+    );
+  }
 
   return (
     <StudentLayout>

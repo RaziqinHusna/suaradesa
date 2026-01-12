@@ -15,6 +15,8 @@ import { ComplaintDetailsDialog } from './components/ComplaintDetailsDialog';
 import { ComplaintGrid } from './components/ComplaintGrid';
 import { FilterDialog } from './components/FilterDialog';
 
+export const dynamic = "force-dynamic";
+
 const ComplaintManagementPage: React.FC = () => {
   const router = useRouter(); 
   const searchParams = useSearchParams();

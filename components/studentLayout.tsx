@@ -1,5 +1,3 @@
-// components/StudentLayout.tsx
-
 "use client";
 
 import { useRouter, usePathname } from 'next/navigation';
@@ -23,12 +21,16 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
   
   // --- User State ---
   const [userData, setUserData] = useState({
+    id: '',
     email: '',
     full_name: '',
     student_id: '', 
     phone: ''
   });
   const [loading, setLoading] = useState(false);
+
+  // --- Notification State ---
+  const [unreadCount, setUnreadCount] = useState(0);
 
   // --- Layout State ---
   const [isSidebarOpen, setSidebarOpen] = useState(false);
@@ -54,6 +56,7 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
         setUserData({
+          id: user.id || '',
           email: user.email || '',
           full_name: user.user_metadata?.full_name || '',
           student_id: user.user_metadata?.student_id || '',
@@ -64,7 +67,38 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
     fetchUser();
   }, []);
 
-  // --- 2. UPDATE PROFILE LOGIC ---
+  // --- 2. FETCH & LISTEN FOR NOTIFICATIONS ---
+  useEffect(() => {
+    if (!userData.id) return; // Wait for user ID
+
+    const fetchUnread = async () => {
+      const { count } = await supabase
+        .from('notifications')
+        .select('*', { count: 'exact', head: true })
+        .eq('is_read', false)
+        .eq('user_id', userData.id); // Filter by Student ID
+      
+      setUnreadCount(count || 0);
+    };
+
+    fetchUnread();
+
+    // Realtime Listener
+    const channel = supabase
+      .channel('student-badge-layout')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'notifications' },
+        () => fetchUnread()
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [userData.id]);
+
+  // --- 3. UPDATE PROFILE LOGIC ---
   const handleUpdateProfile = async () => {
     setLoading(true);
     try {
@@ -218,13 +252,26 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
             </div>
           )}
 
-          <FaBell 
-            size={26} 
-            style={{ cursor: 'pointer', color: hoveredIcon === 'bell' ? '#ccc' : 'white' }} 
+          {/* --- BELL ICON --- */}
+          <div 
+            style={{ position: 'relative', cursor: 'pointer' }}
+            onClick={() => router.push('/notification')}
             onMouseEnter={() => setHoveredIcon('bell')}
             onMouseLeave={() => setHoveredIcon(null)}
-            onClick={() => router.push('/notification')} 
-          />
+          >
+            <FaBell size={26} style={{ color: hoveredIcon === 'bell' ? '#ccc' : 'white' }} />
+            {unreadCount > 0 && (
+              <div style={{
+                position: 'absolute', top: -5, right: -5,
+                backgroundColor: '#ef4444', color: 'white',
+                borderRadius: '50%', width: '18px', height: '18px',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: '10px', fontWeight: 'bold', border: '2px solid #491d74'
+              }}>
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </div>
+            )}
+          </div>
           
           <div style={{ position: 'relative' }} ref={profileMenuRef}>
             <FaUserCircle 

@@ -30,6 +30,7 @@ export const useDashboardData = () => {
         .eq('complaint_is_private', false)
         .order('created_at', { ascending: false });
 
+      // Check if the current user's ID exists in the vote relation array
       if (!error && data && mounted) {
         const formatted: Complaint[] = data.map((c: any) => ({
           ...c,
@@ -69,17 +70,25 @@ export const useDashboardData = () => {
   const handleToggleUpvote = async (complaintId: number, currentHasUpvoted: boolean) => {
     if (!currentUserId) return;
 
+    // IMMEDIATE LOCAL UPDATE
     setComplaints(prev => prev.map(c => {
       if (c.complaint_id === complaintId) {
-        return { ...c, hasUpvoted: !currentHasUpvoted, vote_count: currentHasUpvoted ? c.vote_count - 1 : c.vote_count + 1 };
+        // Adjust count based on the toggle direction
+        return { ...c, hasUpvoted: !currentHasUpvoted, 
+          vote_count: currentHasUpvoted ? c.vote_count - 1 : c.vote_count + 1 };
       }
       return c;
     }));
 
+    // ASYNC BACKEND SYNC
     if (currentHasUpvoted) {
-      await supabase.from('complaint_votes').delete().eq('complaint_id', complaintId).eq('user_id', currentUserId);
+      // Remove upvote
+      await supabase.from('complaint_votes').delete()
+      .eq('complaint_id', complaintId).eq('user_id', currentUserId);
     } else {
-      await supabase.from('complaint_votes').insert({ complaint_id: complaintId, user_id: currentUserId });
+      // Add upvote
+      await supabase.from('complaint_votes')
+      .insert({ complaint_id: complaintId, user_id: currentUserId });
     }
   };
 

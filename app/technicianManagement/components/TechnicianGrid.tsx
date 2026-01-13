@@ -80,16 +80,24 @@ const TechnicianGrid: React.FC<Props> = ({
       { field: 'specialization', headerName: 'Specialization', flex: 1.2, minWidth: 160, display: 'flex', alignItems: 'center' },
       { field: 'tech_phone', headerName: 'Phone Number', width: 150, align: 'center', headerAlign: 'center', display: 'flex', alignItems: 'center' },
       {
-        field: 'availability', headerName: 'Availability', width: 140, align: 'center', headerAlign: 'center', display: 'flex', alignItems: 'center',
+        field: 'availability', headerName: 'Availability', 
+        width: 140, align: 'center', headerAlign: 'center', 
+        display: 'flex', alignItems: 'center',
         renderCell: (params: GridRenderCellParams) => {
             const isHovered = hoveredRowId === params.row.staff_id;
             const isAvailable = params.row.availability;
             const bgColor = isAvailable ? '#E8F5E9' : '#FFEBEE';
             const hoverColor = isAvailable ? '#cedecfff' : '#d3bbbfff';
           return (
-            <Button size="small" onClick={() => onToggleAvailability(params.row)} color={params.row.availability ? 'success' : 'error'}
-              onMouseEnter={() => setHoveredRowId(params.row.staff_id)} onMouseLeave={() => setHoveredRowId(null)}
-              style={{ backgroundColor: isHovered ? hoverColor : bgColor, transition: 'background-color 0.3s', borderRadius: '50px', fontSize: '12px', width: '100%', whiteSpace: 'nowrap', textTransform: 'none', padding: '2px 5px', fontWeight: 'bold' }}>
+            <Button size="small" onClick={() => onToggleAvailability(params.row)} 
+              // Visual feedback: Green for Available, Red for Unavailable
+              color={params.row.availability ? 'success' : 'error'}
+              onMouseEnter={() => setHoveredRowId(params.row.staff_id)} 
+              onMouseLeave={() => setHoveredRowId(null)}
+              style={{ backgroundColor: isHovered ? hoverColor : bgColor, 
+                  transition: 'background-color 0.3s', borderRadius: '50px', 
+                  fontSize: '12px', width: '100%', whiteSpace: 'nowrap', 
+                  textTransform: 'none', padding: '2px 5px', fontWeight: 'bold' }}>
               {params.row.availability ? 'Available' : 'Unavailable'}
             </Button>
           );

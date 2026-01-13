@@ -47,8 +47,8 @@ const ComplaintCard: React.FC<Props> = React.memo(({ complaint, onToggleUpvote }
           onClick={() => onToggleUpvote(complaint.complaint_id, complaint.hasUpvoted)}
           className={`flex items-center gap-2 px-4 py-2 rounded-full border transition-all duration-200 ${
             complaint.hasUpvoted 
-              ? 'bg-yellow-100 border-yellow-200 hover:bg-yellow-200' 
-              : 'bg-gray-100 border-gray-200 hover:bg-gray-200'
+              ? 'bg-yellow-100 border-yellow-200 hover:bg-yellow-200' //active upvote style
+              : 'bg-gray-100 border-gray-200 hover:bg-gray-200' //inactive upvote style
           }`}
         >
           <FaArrowUp className={complaint.hasUpvoted ? "text-black" : "text-gray-500"} />

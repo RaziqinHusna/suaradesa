@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabase } from '../../lib/supabaseClient'; // Ensure path is correct
-import AdminLayout from '@/components/adminLayout'; // Ensure path is correct
+import { supabase } from '../../lib/supabaseClient'; 
+import AdminLayout from '@/components/adminLayout'; 
 import { Box, CircularProgress, Typography } from '@mui/material';
 import { GridSortModel } from '@mui/x-data-grid';
 
@@ -171,14 +171,21 @@ const TechnicianManagementPage: React.FC = () => {
   };
 
   const handleToggleAvailability = async (tech: Technicians) => {
+    // Check against active jobs in the complaint table
+    // Filter out closed cases to find ACTIVE jobs only
     const { count, error } = await supabase.from('complaint_form')
-      .select('*', { count: 'exact', head: true }).eq('technician_id', tech.id) 
-      .neq('complaint_status', 'Closed Case').neq('complaint_status', 'Request to Close Case');
+      .select('*', { count: 'exact', head: true })
+      .eq('technician_id', tech.id) 
+      .neq('complaint_status', 'Closed Case')
+      .neq('complaint_status', 'Request to Close Case');
 
+    // If active jobs exist, BLOCK the action
     if (error || (count && count > 0)) {
       setErrorMessage(error ? 'System Error' : 'Action Denied: Technician is busy.');
       return; 
     }
+
+    // If validation passes, proceed to confirmation stage
     setTechnicianToUpdate(tech);
     setNewAvailability(!tech.availability);
     setIsAvailabilityDialogOpen(true);
@@ -187,12 +194,18 @@ const TechnicianManagementPage: React.FC = () => {
   const handleConfirmAvailabilityChange = async () => {
     if (!technicianToUpdate || newAvailability === null) return;
     setIsAvailabilityDialogOpen(false);
+
+    // Commit to database
     const { error } = await supabase.from('technician')
-      .update({ availability: newAvailability }).eq('staff_id', technicianToUpdate.staff_id);
+      .update({ availability: newAvailability })
+      .eq('staff_id', technicianToUpdate.staff_id);
 
     if (error) setErrorMessage('Error changing availability');
     else {
-      setAllTechnicians(prev => prev.map(t => t.staff_id === technicianToUpdate.staff_id ? { ...t, availability: newAvailability } : t));
+      // Update local state
+      setAllTechnicians(prev => prev.map(t => 
+        t.staff_id === technicianToUpdate.staff_id ? 
+        { ...t, availability: newAvailability } : t));
       setSuccessMessage(`Availability changed to ${newAvailability ? 'Available' : 'Unavailable'}`);
     }
   };
